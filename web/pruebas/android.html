@@ -1,0 +1,10 @@
+<!doctype html><script>
+// Imita al teléfono para probar nativo.js en la PC: "limpia" devolviendo el mismo audio.
+const L = [], M = window.__mock = { L, partes: [], guardado: null }; let blob = null, cancelado = false;
+const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+window.VozNativa = { abrirAudio() { L.push("abrirAudio"); M.partes = []; }, abrirSalida(n, t) { L.push("abrirSalida " + n + " " + t); M.partes = []; M.tipo = t; }, trozo(b) { M.partes.push(bytes(b)); }, soltar() { L.push("soltar"); }, pedirAvisos() { L.push("pedirAvisos"); }, decir(t) { L.push("decir " + t); }, compartir(u, t) { L.push("compartir " + u + " " + t); }, compartido() { return ""; }, cancelar() { cancelado = true; L.push("cancelar"); },
+  cerrar() { blob = new Blob(M.partes); L.push("cerrar " + blob.size); if (M.tipo) { M.guardado = blob; return "content://prueba/1"; } M.audio = blob; return ""; },
+  async limpiar() { cancelado = false; const x = new Float32Array(await M.audio.arrayBuffer()), P = 144000; __nativo({ tipo: "preparando" }); for (let o = 0; o < x.length; o += P) { await new Promise(r => setTimeout(r, 150)); if (cancelado) return; const n = Math.min(P, x.length - o), w = x.length / 240, k = Math.max(1, Math.min(240, Math.ceil((o + n) / w)) - Math.floor(o / w)); __nativo({ tipo: "avance", p: (o + n) / x.length, seg: (o + n) / 48000 / 9, en: o, largo: n, picos: Array.from({ length: k }, () => .1) }); } __nativo({ tipo: "hecho", info: { medio: "imitado" } }); } };
+const f = window.fetch; window.fetch = (u, ...a) => String(u).startsWith("/trabajo/") ? Promise.resolve(new Response(M.audio)) : f(u, ...a);
+const r = new XMLHttpRequest(); r.open("GET", "/index.html", false); r.send(); document.write(r.responseText.replace("<!doctype html>", ""));
+</script>

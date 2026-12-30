@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>Prueba del motor</title><script type="module">
+window.probar=async(o,seg=24)=>{const w=new Worker(new URL("../src/motor/obrero.js",import.meta.url),{type:"module"}),g=async n=>new Float32Array(await(await fetch(n)).arrayBuffer()),x=(await g("in.f32")).slice(0,seg*48000),ref=await g("ref.f32");
+const pide=m=>new Promise((s,n)=>{w.onmessage=e=>{const t=e.data.tipo;if(t=="listo"||t=="hecho")s(e.data);if(t=="error")n(new Error(e.data.mensaje))};w.onerror=e=>n(new Error(e.message));w.postMessage({...o,...m})});
+const t=performance.now();const a=await pide({tipo:"abrir"}),c=(performance.now()-t)/1000,h=await pide({tipo:"limpiar",audio:x}),y=h.audio;let p=0,q=0;for(let i=0;i<Math.min(y.length,20*48000)-24000;i++){p+=ref[i]**2;q+=(y[i]-ref[i])**2}w.terminate();
+return{...h.info,cargaSeg:+c.toFixed(1),seg:+h.info.seg.toFixed(1),porMinuto:+(h.info.seg/seg*60).toFixed(0),parecido:+(10*Math.log10(p/q)).toFixed(1)}}
+</script>

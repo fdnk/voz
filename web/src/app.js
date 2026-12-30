@@ -1,0 +1,132 @@
+import { leer, guardar, ErrorMedio } from "./medios.js"; import { Sonido, Voz, IDS } from "./audio/sonido.js"; import { picos, dibujar } from "./onda.js"; import { momentos, dibujarAjuste } from "./audio/momentos.js"; import { nativo, ObreroNativo } from "./nativo.js";
+const $ = i => document.getElementById(i), B = document.body, N = 240, SR = 48000, son = new Sonido();
+const TEXTO = {
+  caja: ["Quitar sonido a caja", "Suena como dentro de un cuarto chico"], claridad: ["Aclarar la voz", "Las palabras se oyen tapadas"], cuerpo: ["Dar cuerpo", "La voz suena finita"],
+  brillo: ["Bajar agudos", "El sonido es punzante"], retumbe: ["Bajar graves", "La voz retumba"], s: ["Suavizar las S", "Las S silban"], nivel: ["Emparejar el volumen", "Hay frases más bajas que otras"]
+};
+const LEYENDA = { s: "Picos: S y parecidos. Gris: lo que se quita", caja: "Gris: lo que se quita", retumbe: "Gris: lo que se quita", brillo: "Gris: lo que se quita", nivel: "Gris: baja. Blanco: sube" };
+const ERRORES = { "sin-audio": "Ese video no tiene sonido.", largo: "Ese video dura más de 20 minutos. Probá con uno más corto.", corto: "Es demasiado corto.", formato: "No pude abrir ese archivo. Probá con un MP4 o un MOV.", "sin-voz": "No encontré una voz en ese archivo.", descarga: "Se cortó la descarga. Revisá tu conexión y volvé a elegir el video.", motor: "Este dispositivo no pudo terminar la limpieza. Cerrá otras apps y probá de nuevo." };
+let obrero = null, espera = null, medio = null, trabajo = 0, pRuido = null, pVoz = null, resultado = null, ui = {}, sug = [], candado = null, activa = null;
+
+/* ---------- motor ---------- */
+function motor() {
+  if (obrero) return obrero; obrero = nativo ? new ObreroNativo() : new Worker(new URL("./motor/obrero.js", import.meta.url), { type: "module" });
+  obrero.onmessage = ({ data: m }) => espera?.(m); obrero.onerror = e => { e.preventDefault(); espera?.({ tipo: "error", mensaje: e.message || "motor" }); }; return obrero;
+}
+const apagarMotor = () => { obrero?.terminate(); obrero = null; espera = null; };
+const reloj = s => s < 8 ? "Unos segundos más" : s < 55 ? `Faltan unos ${Math.ceil(s / 5) * 5} segundos` : s < 90 ? "Falta alrededor de un minuto" : `Faltan unos ${Math.round(s / 60)} minutos`;
+const progreso = (que, cuanto, p) => { $("que").textContent = que; $("cuanto").textContent = cuanto; $("avance").style.setProperty("--p", p); };
+
+function limpiarAudio(x, vivo) {
+  return new Promise((si, no) => {
+    const w = motor(); espera = m => {
+      if (!vivo()) return;
+      if (m.tipo === "modelo") progreso("Preparando la limpieza", m.p < 1 ? `Descarga única: ${Math.round(m.p * 100)} %` : "", m.p);
+      else if (m.tipo === "preparando") progreso("Limpiando tu voz", "Empezando", 0);
+      else if (m.tipo === "avance") {
+        progreso("Limpiando tu voz", reloj(m.seg / m.p * (1 - m.p)), m.p);
+        const w = x.length / N, a = Math.floor(m.en / w), z = Math.min(N, Math.ceil((m.en + (m.largo ?? m.trozo.length)) / w)), q = m.picos || picos(m.trozo, Math.max(1, z - a)); for (let i = a; i < z; i++) pVoz[i] = Math.max(pVoz[i], q[i - a] * escala); pintar();
+      } else if (m.tipo === "hecho") { console.info("Limpieza:", m.info); si(m.audio); } else if (m.tipo === "error") { console.error(m.mensaje); apagarMotor(); no(new ErrorMedio(m.mensaje.startsWith("descarga") ? "descarga" : "motor")); }
+    }; w.postMessage({ tipo: "limpiar", audio: x });
+  });
+}
+let escala = 1;
+async function abrir(archivo) {
+  if (!archivo) return; const yo = ++trabajo, vivo = () => yo === trabajo; son.parar(); son.despertar().catch(() => {}); motor().postMessage({ tipo: "abrir" }); $("error").hidden = true; limpiarResultado();
+  paso("proceso"); progreso("Leyendo el video", "", 0); pRuido = new Float32Array(N); pVoz = new Float32Array(N); URL.revokeObjectURL($("video").src); $("video").src = URL.createObjectURL(archivo); B.classList.toggle("solo-audio", !archivo.type.startsWith("video")); pintar();
+  try {
+    candado = await navigator.wakeLock?.request("screen").catch(() => null);
+    const m = await leer(archivo); if (!vivo()) return; medio = m; B.classList.toggle("solo-audio", !m.video); if (Voz.lufs(m.audio) < -60) throw new ErrorMedio("sin-voz");
+    pRuido = picos(m.audio, N); escala = .95 / Math.max(...pRuido, 1e-4); pRuido = pRuido.map(v => v * escala); pintar(); progreso("Preparando la limpieza", "", 0);
+    const y = await limpiarAudio(m.audio, vivo); if (!vivo()) return; if (Voz.lufs(y) < -50) throw new ErrorMedio("sin-voz");
+    const A = son.cargar(m.audio, y); pVoz = picos(y, N).map(v => v * escala); m.audio = null; armar(A); paso("listo"); pintar(); $("play").focus({ preventScroll: true });
+  } catch (e) { if (!vivo()) return; if (!(e instanceof ErrorMedio)) console.error(e); inicio(ERRORES[e.motivo] || ERRORES.formato); } finally { if (vivo()) { candado?.release().catch(() => {}); candado = null; } }
+}
+function paso(p) { B.dataset.paso = p; $("inicio").hidden = p !== "inicio"; $("editor").hidden = p === "inicio"; scrollTo(0, 0); }
+function inicio(error) { trabajo++; son.parar(); if (B.dataset.paso === "proceso") apagarMotor(); $("archivo").value = ""; $("error").hidden = !error; $("error").textContent = error || ""; paso("inicio"); B.classList.remove("suena"); muestra(); }
+
+/* ---------- ajustes ---------- */
+function armar(A) {
+  sug = A.diag.slice(0, 3); activa = null; const ids = sug.map(d => d.id); ui = {}; $("sugeridos").replaceChildren(...sug.map(d => fila(d.id, d))); $("resto").replaceChildren(...IDS.filter(k => !ids.includes(k)).map(k => fila(k, A.diag.find(d => d.id === k))));
+  $("resumen").textContent = sug.length ? "Puede sonar mejor" : "Tu voz ya suena bien"; $("todas").hidden = sug.length < 2; $("mas").open = false; $("anterior").hidden = !localStorage.ajustes;
+  $("aviso").hidden = A.M.saturacion <= .5; $("aviso").textContent = "El micrófono saturó al grabar. Eso no se puede arreglar: la próxima, alejá un poco el teléfono."; $("pos").max = son.dur; $("guardar").querySelector("span").textContent = medio.video ? "Guardar video" : "Guardar audio"; $("otro").textContent = medio.video ? "Otro video" : "Otro audio"; refrescar();
+}
+function fila(k, d) {
+  const el = document.createElement("div"), [t, sub] = TEXTO[k], max = Voz.AJUSTES[k].max; el.className = "fila";
+  el.innerHTML = `<label><span><strong>${t}</strong>${d ? `<small>${sub}</small>` : ""}</span><input type="checkbox" role="switch"></label><div class="cuanto" hidden><span>poco</span><input type="range" min="1" max="100" aria-label="${t}: cuánto"><span>mucho</span></div>
+<div class="previa" hidden><canvas aria-hidden="true"></canvas><p>${LEYENDA[k] || "Blanco: lo que se agrega"}</p><div><span class="chips"></span><button type="button" class="ficha sin" aria-pressed="false">Escuchar sin esto</button></div></div>`;
+  const [chk, sl] = el.querySelectorAll("input"), u = ui[k] = { chk, sl, caja: sl.parentElement, previa: el.querySelector(".previa"), cv: el.querySelector("canvas"), sin: el.querySelector(".sin"), max, M: null, n: 0 };
+  chk.onchange = () => { const e = son.E[k]; e.on = chk.checked; if (e.on && !e.v) e.v = d ? d.rec : max * .4; if (e.on) { elegir(k); cambio(); probar(k, u.n); } else { if (activa === k) { activa = null; if (son.tramo) pausar(); } cambio(); } };
+  sl.oninput = () => { son.E[k].v = sl.value / 100 * max; const otra = activa !== k; elegir(k); cambio(); if (!son.suena || (otra && son.tramo)) probar(k, u.n); };
+  u.sin.onclick = () => { son.sin = son.sin === k ? null : k; son.original = false; son.aplicar(); refrescar(); if (!son.suena) probar(k, u.n); }; return el;
+}
+// Vista previa: repite los momentos donde más se nota el ajuste que se está tocando.
+function elegir(k) {
+  const u = ui[k]; activa = k; if (u.M) return; u.M = momentos(son.A, k);
+  u.previa.querySelector(".chips").replaceChildren(...u.M.map((_, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "ficha"; b.setAttribute("aria-label", `Escuchar el ejemplo ${i + 1}`); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5v14l11-7z" fill="currentColor"/><path class="i-pausa" d="M8 5v14M16 5v14"/></svg>${i + 1}`; b.onclick = () => sonando(u, i) ? pausar() : probar(k, i); return b; }));
+}
+const sonando = (u, i) => son.suena && !!u.M && !!son.tramo && son.tramo === u.M[i];
+function probar(k, i) { const u = ui[k]; if (!u.M?.length) { if (!son.suena) tocar(); return; } u.n = i; tocar(undefined, u.M[i]); }
+function cambio() { son.original = false; son.sin = null; son.aplicar(); limpiarResultado(); refrescar(); }
+function refrescar() {
+  for (const k in ui) { const u = ui[k], e = son.E[k], v = Math.round(e.v / u.max * 100); u.chk.checked = e.on; u.caja.hidden = !e.on; u.sl.value = v; u.sl.style.setProperty("--v", v + "%"); u.previa.hidden = !e.on || activa !== k; u.sin.setAttribute("aria-pressed", son.sin === k); }
+  const todo = sug.length && sug.every(d => son.E[d.id].on); $("todas").textContent = todo ? "Quitar todas" : "Activar todas"; $("original").setAttribute("aria-pressed", son.original); $("cartel").hidden = !son.original; pintar();
+}
+
+/* ---------- reproducción ---------- */
+const v = $("video");
+async function tocar(o, tramo) { await son.tocar(o, tramo); sincronizar(true); estado(); cuadro(); }
+function pausar() { son.parar(); v.pause(); estado(); pintar(); }
+function estado() { B.classList.toggle("suena", son.suena); $("play").setAttribute("aria-label", son.suena ? "Pausar" : "Reproducir"); for (const k in ui) ui[k].M && ui[k].previa.querySelectorAll(".chips button").forEach((b, i) => b.setAttribute("aria-pressed", sonando(ui[k], i))); }
+function sincronizar(ya) { // el sonido manda; la imagen lo sigue
+  if (!medio?.video) return; const p = son.pos(), dif = v.currentTime - p; if (ya || Math.abs(dif) > .25) { v.currentTime = p; v.playbackRate = 1; } else v.playbackRate = Math.abs(dif) > .04 ? (dif > 0 ? .94 : 1.06) : 1; if (son.suena && v.paused && !v.ended) v.play().catch(() => {});
+}
+let ultimo = 0; function cuadro(t = 0) { if (!son.suena) return; if (t - ultimo > 250) { ultimo = t; sincronizar(); } pintar(); requestAnimationFrame(cuadro); }
+son.volver = () => { v.pause(); v.currentTime = 0; estado(); pintar(); };
+const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function pintar() { if (!pRuido) return; const listo = B.dataset.paso === "listo", p = listo ? son.pos() : 0; dibujar($("barras"), { ruido: pRuido, voz: pVoz, pos: listo && (p > 0 || son.suena) ? p / son.dur : 1, original: listo && son.original, tramo: listo && son.tramo?.map(t => t / son.dur) }); if (listo) { if (activa && ui[activa].M?.length) dibujarAjuste(ui[activa].cv, son, activa, ui[activa].M[ui[activa].n]); $("pos").value = p; $("pos").setAttribute("aria-valuetext", mmss(p)); $("tiempo").innerHTML = `${mmss(p)}<i> / ${mmss(son.dur)}</i>`; } }
+const ir = o => { o = Voz.clamp(o, 0, son.dur); if (son.suena) tocar(o); else { son.off = o; if (medio.video) v.currentTime = o; pintar(); } };
+$("play").onclick = $("grande").onclick = () => { if (B.dataset.paso === "listo") son.suena ? pausar() : tocar(); };
+$("atras").onclick = () => tocar(son.pos() - 5); $("pos").oninput = e => ir(+e.target.value);
+$("original").onclick = () => { son.original = !son.original; son.sin = null; son.aplicar(); refrescar(); if (!son.suena) tocar(); };
+$("todas").onclick = () => { const on = !sug.every(d => son.E[d.id].on); for (const d of sug) son.E[d.id] = { on, v: son.E[d.id].v || d.rec }; if (!on) { activa = null; if (son.tramo) pausar(); } cambio(); if (on && !son.suena) tocar(); };
+$("anterior").onclick = () => { son.E = { ...son.neutro(), ...JSON.parse(localStorage.ajustes) }; cambio(); if (!son.suena) tocar(); };
+
+/* ---------- guardar ---------- */
+function limpiarResultado() { if (resultado) URL.revokeObjectURL(resultado.url); resultado = null; $("listo").hidden = true; $("guardar").hidden = false; $("nota-pie").textContent = ""; }
+$("guardar").onclick = async () => {
+  const b = $("guardar"), s = b.querySelector("span"), antes = s.textContent, av = p => b.style.setProperty("--p", p), yo = trabajo; b.disabled = true; $("panel").inert = true; s.textContent = "Guardando"; $("nota-pie").textContent = "";
+  son.sin = null; refrescar();
+  try {
+    if (IDS.some(k => son.E[k].on)) localStorage.ajustes = JSON.stringify(son.E);
+    const y = await son.final(), g = nativo ? .6 : .9; av(.1); const r = await guardar(medio, y, p => av(.1 + g * p)); if (yo !== trabajo) return;
+    if (nativo) { const uri = await nativo.guardar(r, p => av(.7 + .3 * p)); resultado = r; $("compartir").hidden = false; $("compartir").onclick = () => nativo.compartir(uri, r.blob.type); $("bajar").hidden = true; b.hidden = true; $("listo").hidden = false; $("nota-pie").textContent = medio.video ? "Listo, está en tu galería." : "Listo, está en tu música."; return; } r.url = URL.createObjectURL(r.blob); resultado = r; const f = new File([r.blob], r.nombre, { type: r.blob.type }), puede = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [f] });
+    const a = $("bajar"); a.href = r.url; a.download = r.nombre; $("compartir").hidden = !puede; $("compartir").onclick = () => navigator.share({ files: [f] }).catch(e => { if (e.name !== "AbortError") a.click(); }); b.hidden = true; $("listo").hidden = false; a.textContent = puede ? "Descargar" : "Descargar de nuevo"; if (!puede) a.click();
+    $("nota-pie").textContent = puede ? "Listo. El volumen ya quedó justo para redes." : "Listo, está en tus descargas.";
+  } catch (e) { console.error(e); $("nota-pie").textContent = "No pude guardar el archivo. Fijate si tenés espacio libre y probá de nuevo."; } finally { b.disabled = false; $("panel").inert = false; s.textContent = antes; av(0); }
+};
+
+/* ---------- entrada ---------- */
+$("archivo").onclick = () => { son.despertar().catch(() => {}); }; $("archivo").onchange = e => abrir(e.target.files[0]); $("cancelar").onclick = () => inicio(); $("otro").onclick = () => inicio();
+let dentro = 0; const conArchivo = e => e.dataTransfer?.types.includes("Files");
+addEventListener("dragenter", e => { if (conArchivo(e)) { dentro++; B.classList.add("arrastra"); } }); addEventListener("dragleave", () => { if (--dentro <= 0) { dentro = 0; B.classList.remove("arrastra"); } }); addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); dentro = 0; B.classList.remove("arrastra"); if (!$("panel").inert) abrir(e.dataTransfer.files[0]); });
+addEventListener("keydown", e => { if (B.dataset.paso !== "listo" || e.target.closest("button,summary,a,[type=checkbox],.cuanto")) return; if (e.key === " ") { e.preventDefault(); $("play").click(); } else if (e.key === "ArrowLeft") { e.preventDefault(); $("atras").click(); } });
+addEventListener("beforeunload", e => { if (B.dataset.paso === "proceso" || (B.dataset.paso === "listo" && !resultado)) e.preventDefault(); });
+
+/* ---------- dibujo de la portada: el ruido se va y queda la voz ---------- */
+let fin = 0; function muestra() {
+  const n = 150, az = i => { const s = Math.sin(i * 127.1) * 43758.5; return s - Math.floor(s); }, voz = Float32Array.from({ length: n }, (_, i) => { const f = Math.sin(i / n * Math.PI * 5.2 - .4); return f > .05 ? (.25 + .75 * az(i + 9)) * f * .95 : 0; }), ruido = Float32Array.from({ length: n }, (_, i) => .3 + .6 * az(i) * (.6 + .4 * Math.sin(i / 9)));
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now(), yo = ++fin;
+  const paso = t => { if (yo !== fin || B.dataset.paso !== "inicio") return; const u = quieto ? 1 : Math.max(0, Math.min(1, (t - t0 - 500) / 1600)), p = .62 * (1 - (1 - u) ** 3); dibujar($("muestra"), { voz: voz.map((v, i) => i / n < p ? v : 0), ruido: ruido.map((r, i) => i / n < p ? 0 : Math.max(r, voz[i])) }); if (u < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso);
+}
+addEventListener("resize", () => B.dataset.paso === "inicio" ? muestra() : pintar()); muestra();
+if (import.meta.env.PROD && !nativo && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+if (import.meta.env.DEV) window.__voz = { son, medio: () => medio, resultado: () => resultado };
+
+/* ---------- app de Android ---------- */
+if (nativo) {
+  const recibir = window.__compartido = async () => { try { const f = await nativo.compartido(); if (!f) return; if (B.dataset.paso !== "inicio") inicio(); abrir(f); } catch (e) { console.error(e); inicio(ERRORES.formato); } }; recibir();
+  window.__oculta = () => { if (son.suena) pausar(); };
+  let aviso = 0; window.__atras = () => { if (B.dataset.paso === "inicio") return false; if (!resultado && Date.now() - aviso > 3000) { aviso = Date.now(); nativo.decir(B.dataset.paso === "proceso" ? "Tocá otra vez para cancelar" : "Tocá otra vez para salir sin guardar"); } else inicio(); return true; };
+}

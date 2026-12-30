@@ -1,0 +1,8 @@
+Voz usa estos proyectos libres:
+- MossFormer2_SE_48K, de ClearerVoice-Studio (Alibaba / Tongyi Lab). Apache License 2.0. https://github.com/modelscope/ClearerVoice-Studio
+  Conversión a ONNX: https://huggingface.co/moonbox-dev/MossFormer2_SE_48K-ONNX
+  Modificado: se reescribieron operaciones y se fijó el tamaño de entrada para correr en el navegador. Los pesos no cambiaron.
+  Texto de la licencia: https://www.apache.org/licenses/LICENSE-2.0
+- ONNX Runtime Web (Microsoft). MIT.
+- Mediabunny. MPL-2.0. https://mediabunny.dev
+- Figtree (tipografía). SIL Open Font License 1.1.

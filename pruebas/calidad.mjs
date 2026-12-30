@@ -1,0 +1,10 @@
+import fs from "node:fs"; import { createRequire } from "node:module"; import { pathToFileURL } from "node:url";
+const R=createRequire(new URL("../web/package.json",import.meta.url)); const ort=await import(pathToFileURL(R.resolve("onnxruntime-web")));
+const O=ort.default?.InferenceSession?ort.default:ort; const {limpiar}=await import("../web/src/motor/limpiar.js"); const {Senal}=await import("../web/src/motor/senal.js");
+const D=new URL(".",import.meta.url), f=n=>new Float32Array(new Uint8Array(fs.readFileSync(new URL(n,D))).buffer), x=f("in.f32"), ref=f("ref.f32");
+O.env.wasm.numThreads=4; const sis=(y,r,a=0,b=y.length)=>{let c=0,e=0;for(let i=a;i<b;i++){c+=y[i]*r[i];e+=r[i]*r[i]}c/=e;let s=0,n=0;for(let i=a;i<b;i++){s+=(c*r[i])**2;n+=(y[i]-c*r[i])**2}return 10*Math.log10(s/n)};
+const q=process.argv[2]; let t=performance.now(); const s=await O.InferenceSession.create(new Uint8Array(fs.readFileSync(new URL(`../modelos/${q}.onnx`,D))),{executionProviders:["wasm"]}); const tc=performance.now()-t;
+let ti=0; const inf=async(d,T)=>{const a=performance.now(),o=await s.run({fbanks:new O.Tensor("float32",d,[1,T,180])});ti+=performance.now()-a;return o.mask.data};
+t=performance.now(); const y=await limpiar(x,inf,{senal:new Senal({dither:0})}); const tt=performance.now()-t;
+console.log(q,`carga ${(tc/1000).toFixed(1)} s | total ${(tt/1000).toFixed(1)} s para ${x.length/48000|0} s (modelo ${(ti/1000).toFixed(1)}, señal ${((tt-ti)/1000).toFixed(1)}) | parecido al original ${sis(y,ref).toFixed(1)} dB | sin el final ${sis(y,ref,0,20*48000).toFixed(1)} dB | RAM ${(process.memoryUsage().rss/2**30).toFixed(2)} GB`);
+fs.writeFileSync(new URL(`${q}.f32`,D),new Uint8Array(y.buffer));

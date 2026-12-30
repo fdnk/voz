@@ -1,0 +1,62 @@
+{
+ "fp16": {
+  "bytes": 114471010,
+  "partes": [
+   {
+    "archivo": "fp16.0.23670589.bin",
+    "bytes": 24000000,
+    "sha256": "23670589f973e2f87a5bf9a02d722bd52d7990d7a740e64d6f2d5cc9656a1806"
+   },
+   {
+    "archivo": "fp16.1.164c7eb2.bin",
+    "bytes": 24000000,
+    "sha256": "164c7eb240daf9b5eec8e65fd014a0bda51076e21ea23b5e0d0b63c8ac6d38cc"
+   },
+   {
+    "archivo": "fp16.2.8fa76646.bin",
+    "bytes": 24000000,
+    "sha256": "8fa76646426138f3c929dff33581129b76e94871904d6953ec35bc9977cc175e"
+   },
+   {
+    "archivo": "fp16.3.f1f8c636.bin",
+    "bytes": 24000000,
+    "sha256": "f1f8c636a7308104b132fa2b34e9f707f2e5e9c24a664741cdfed02abf6017dc"
+   },
+   {
+    "archivo": "fp16.4.82c16e55.bin",
+    "bytes": 18471010,
+    "sha256": "82c16e55c5bfed8d4aca5db355b409af77f5c29bb3866d6702582f1a4c05d73c"
+   }
+  ]
+ },
+ "int8": {
+  "bytes": 71891270,
+  "partes": [
+   {
+    "archivo": "int8.0.0cca4f02.bin",
+    "bytes": 24000000,
+    "sha256": "0cca4f020086dda072ba4bceb77f7a37b5239124862adad31093535ead644218"
+   },
+   {
+    "archivo": "int8.1.13b3f2ee.bin",
+    "bytes": 24000000,
+    "sha256": "13b3f2eebfce5f66f5463af65defc705cc1b57bd07fcd082f63e33186fe3bde2"
+   },
+   {
+    "archivo": "int8.2.81f285e1.bin",
+    "bytes": 23891270,
+    "sha256": "81f285e10f9514244c3ed3d4ca3fde0edc4296fd554a8aa880e5ae229ad14f62"
+   }
+  ]
+ },
+ "motor": {
+  "bytes": 7113512,
+  "partes": [
+   {
+    "archivo": "motor.0.5724d3a8.bin",
+    "bytes": 7113512,
+    "sha256": "5724d3a804262894a266f229b17e0a202b639214ad3be948cf6394371f155c97"
+   }
+  ]
+ }
+}

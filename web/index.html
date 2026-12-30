@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Voz: sacale el ruido a tus videos</title>
+<meta name="description" content="Quita ladridos, motos y ruido de fondo de tus videos. Gratis y sin subir nada.">
+<meta name="theme-color" content="#0f2229">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icono-192.png">
+<link rel="stylesheet" href="/src/estilo.css">
+</head>
+<body data-paso="inicio">
+<header>
+  <span class="marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M8 6v12M13 3v18M18 8v8M22 11v2"/></svg>Voz</span>
+  <button id="otro" class="plano" type="button">Otro video</button>
+</header>
+<main>
+  <section id="inicio">
+    <h1>Que se escuche<br>solo tu voz.</h1>
+    <canvas id="muestra" aria-hidden="true"></canvas>
+    <label class="cta" id="elegir"><input id="archivo" type="file" accept="video/*,audio/*,.mkv,.mov,.m4a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Elegir video</label>
+    <p class="nota">Gratis. Tu video no se sube a ningún lado.</p>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section id="editor" hidden>
+    <div id="escena">
+      <div id="marco"><video id="video" muted playsinline preload="auto" disablepictureinpicture tabindex="-1"></video><button id="grande" type="button" aria-label="Reproducir" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button><span id="cartel" hidden>Original</span></div>
+      <div id="onda"><canvas id="barras" aria-hidden="true"></canvas><input id="pos" type="range" min="0" max="1" step="0.01" value="0" aria-label="Posición"></div>
+      <div id="mandos">
+        <button id="atras" type="button" class="redondo" aria-label="Retroceder 5 segundos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v5h5M5.6 9A8 8 0 1 1 4 13"/></svg><b>5</b></button>
+        <button id="play" type="button" class="redondo fuerte" aria-label="Reproducir"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5v14l11-7z" fill="currentColor"/><path class="i-pausa" d="M8 5v14M16 5v14"/></svg></button>
+        <span id="tiempo">0:00</span>
+        <button id="original" type="button" class="ficha" aria-pressed="false">Escuchar original</button>
+      </div>
+    </div>
+    <div id="panel">
+      <div id="proceso" role="status"><p id="que">Leyendo el video</p><p id="cuanto"></p><div class="barra"><i id="avance"></i></div><button id="cancelar" class="plano" type="button">Cancelar</button></div>
+      <div id="ajustes">
+        <div class="titulo"><h2 id="resumen"></h2><button id="todas" class="plano" type="button">Activar todas</button></div>
+        <p id="aviso" class="aviso" hidden></p>
+        <div id="sugeridos"></div>
+        <details id="mas"><summary>Más ajustes</summary><div id="resto"></div><button id="anterior" class="plano" type="button" hidden>Usar los del video anterior</button></details>
+      </div>
+      <div id="pie">
+        <button id="guardar" class="cta" type="button"><i></i><span>Guardar video</span></button>
+        <div id="listo" hidden><button id="compartir" class="cta" type="button">Compartir</button><a id="bajar" class="ficha">Descargar</a></div>
+        <p id="nota-pie" class="nota" role="status"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="soltar" aria-hidden="true">Soltalo acá</div>
+<script type="module" src="/src/app.js"></script>
+</body>
+</html>
