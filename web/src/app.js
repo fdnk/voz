@@ -21,7 +21,7 @@ function limpiarAudio(x, vivo, extra) {
   return new Promise((si, no) => {
     const w = motor(); espera = m => {
       if (!vivo()) return;
-      if (m.tipo === "modelo") progreso("Preparando la limpieza", m.p < 1 ? `Descarga única: ${Math.round(m.p * 100)} %` : "", m.p);
+      if (m.tipo === "modelo") progreso("Preparando todo", m.p < 1 ? `Descarga única: ${Math.round(m.p * 100)} %` : "", m.p);
       else if (m.tipo === "preparando") { progreso("Limpiando tu voz", "Empezando", 0); avisarAuriculares(); }
       else if (m.tipo === "avance") {
         progreso("Limpiando tu voz", m.faltan < 0 ? "Empezando" : reloj(m.faltan ?? m.seg / m.p * (1 - m.p)), m.p);
@@ -34,11 +34,11 @@ let escala = 1;
 async function abrir(archivo, p) {
   if (!archivo) return; if (nativo && !p) { p = nativo.buscar(archivo.name, archivo.size); } // si ya se limpió, no se limpia de nuevo
   const yo = ++trabajo, vivo = () => yo === trabajo; son.parar(); son.despertar().catch(() => {}); motor().postMessage({ tipo: "abrir" }); $("error").hidden = true; limpiarResultado();
-  paso("proceso"); progreso(archivo.type.startsWith("video") ? "Leyendo el video" : "Leyendo el audio", "", 0); pRuido = new Float32Array(N); pVoz = new Float32Array(N); URL.revokeObjectURL($("video").src); $("video").src = URL.createObjectURL(archivo); if (nativo) $("video").addEventListener("loadedmetadata", e => { e.target.currentTime = 0.01; }, { once: true }); B.classList.toggle("solo-audio", !archivo.type.startsWith("video")); pintar();
+  paso("proceso"); progreso(archivo.type.startsWith("video") ? "Cargando el video" : "Cargando el audio", "", 0); pRuido = new Float32Array(N); pVoz = new Float32Array(N); URL.revokeObjectURL($("video").src); $("video").src = URL.createObjectURL(archivo); if (nativo) $("video").addEventListener("loadedmetadata", e => { e.target.currentTime = 0.01; }, { once: true }); B.classList.toggle("solo-audio", !archivo.type.startsWith("video")); pintar();
   try {
     candado = await navigator.wakeLock?.request("screen").catch(() => null);
     if (p) console.info("Retoma:", p.limpio ? "voz ya limpia" : "limpieza a medias"); const m = await leer(archivo, { listo: p ? await nativo.traer("entrada.f32") : null }); if (!vivo()) return; medio = m; m.tam = p?.tam ?? archivo.size; B.classList.toggle("solo-audio", !m.video); if (Voz.lufs(m.audio) < -60) throw new ErrorMedio("sin-voz");
-    pRuido = picos(m.audio, N); escala = .95 / Math.max(...pRuido, 1e-4); pRuido = pRuido.map(v => v * escala); pintar(); progreso("Preparando la limpieza", "", 0);
+    pRuido = picos(m.audio, N); escala = .95 / Math.max(...pRuido, 1e-4); pRuido = pRuido.map(v => v * escala); pintar(); progreso("Preparando todo", "", 0);
     const y = p?.limpio ? await nativo.traer("limpio.f32") : await limpiarAudio(m.audio, vivo, { seguir: !!p, ficha: { nombre: archivo.name, tipo: archivo.type, tam: m.tam, E: p?.E } }); if (!vivo()) return; if (Voz.lufs(y) < -50) throw new ErrorMedio("sin-voz");
     const A = son.cargar(m.audio, y); pVoz = picos(y, N).map(v => v * escala); m.audio = null; armar(A); if (p?.E) { for (const k of IDS) if (p.E[k]) son.E[k] = p.E[k]; son.aplicar(); refrescar(); } if (p?.guardado) mostrarGuardado(p.guardado, p.tipoGuardado); anotar(); paso("listo"); pintar(); $("play").focus({ preventScroll: true });
     if (cascos.open && !cascos.classList.contains("puestos")) $("cascos-texto").textContent = "Tu voz ya está limpia. Ponételos para notar qué cambió y elegir bien los ajustes.";
