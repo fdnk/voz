@@ -10,5 +10,5 @@ header a { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 h1 { margin: 24px 0 8px; font-size: clamp(2rem, 8vw, 3rem); line-height: 1.05; letter-spacing: -.03em; font-weight: 750; text-wrap: balance; }
 h2 { margin: 36px 0 8px; font-size: 1.25rem; line-height: 1.25; font-weight: 650; }
 .fecha { color: #a3b9c0; } .clave { margin-top: 24px; padding: 20px; border-radius: 16px; background: #183039; font-size: 1.125rem; }
-ul { padding-left: 1.2em; } li { margin-top: 8px; } p + p { margin-top: 12px; }
+ul { padding-left: 1.2em; } li { margin-top: 8px; } p + p, ul + p { margin-top: 12px; }
 a { color: #ffc93c; } a:focus-visible { outline: 3px solid #edf4f5; outline-offset: 3px; }

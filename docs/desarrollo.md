@@ -43,7 +43,9 @@ ONNX Runtime para Android trae telemetría encendida y agrega permisos de intern
 
 GitHub Actions la compila en cada cambio de `main`, recorre la app en un emulador con una voz sintética y compara el resultado con el de la web.
 
-`prueba.keystore` es pública y firma sólo versiones de prueba. Cualquiera puede firmar con ella: no instales un APK de prueba que venga de otro lado. Las versiones oficiales van a usar otra clave, que no va a estar en el repositorio.
+`prueba.keystore` es pública y firma sólo versiones de prueba. Cualquiera puede firmar con ella: no instales un APK de prueba que venga de otro lado.
+
+La versión para Google Play es un AAB aparte (`gradle bundleRelease`), firmado con una clave de subida que llega por secretos de GitHub y nunca está en el repositorio. Sin ella no compila. `pruebas/aab.sh` lo revisa y saca de él el APK que se prueba en Android 10 y 14. Los pasos y el material para la tienda están en [docs/play](play/pasos.md).
 
 ## Publicar la web
 
