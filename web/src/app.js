@@ -143,7 +143,7 @@ function historial() {
     let x0 = null, dx = 0, movio = false; const suelta = () => { x0 = null; dx = 0; abre.style.transform = ""; li.className = ""; };
     abre.onpointerdown = e => { if (e.button) return; x0 = e.clientX; movio = false; };
     abre.onpointermove = e => { if (x0 === null) return; dx = e.clientX - x0; if (!movio && Math.abs(dx) < 10) return; if (!movio) { movio = true; abre.setPointerCapture(e.pointerId); } li.className = dx > 0 ? "mueve derecha" : "mueve"; abre.style.transform = `translateX(${dx}px)`; };
-    abre.onpointerup = () => { const lejos = movio && Math.abs(dx) > li.clientWidth * .35; suelta(); if (lejos) quitar(); }; abre.onpointercancel = suelta;
+    abre.onpointerup = e => { if (x0 === null) return; dx = e.clientX - x0; movio ||= Math.abs(dx) >= 10; const lejos = movio && Math.abs(dx) > li.clientWidth * .3; /* cuenta dónde se levanta el dedo: un teléfono lento avisa pocos movimientos */ suelta(); if (lejos) quitar(); }; abre.onpointercancel = suelta;
     abre.onclick = () => { if (movio) { movio = false; return; } quitarYa(); retomar(nativo.abrirProyecto(h.id)); }; abre.onkeydown = e => { if (e.key === "Delete") quitar(); }; return li;
   }));
 }

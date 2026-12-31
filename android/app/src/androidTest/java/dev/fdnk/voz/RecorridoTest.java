@@ -28,7 +28,7 @@ public class RecorridoTest {
 
     /** Desliza con el dedo un elemento del historial, en coordenadas reales de la pantalla. */
     private void deslizar(String sel) throws Exception {
-        String[] p = js("(r=>[r.left+r.width*.85,r.left+r.width*.15,r.top+r.height/2].map(v=>Math.round(v*devicePixelRatio)).join())(document.querySelector('" + sel + "').getBoundingClientRect())").replace("\"", "").split(","); int[] o = new int[2]; in.runOnMainSync(() -> a.web.getLocationOnScreen(o)); int y = o[1] + Integer.parseInt(p[2]); android.util.Log.i("Voz", "desliza en " + String.join(",", p) + " + " + o[0] + "," + o[1]);
+        String[] p = js("(r=>[r.left+r.width*.85,r.left+r.width*.15,r.top+r.height/2].map(v=>Math.round(v*devicePixelRatio)).join())(document.querySelector('" + sel + "').getBoundingClientRect())").replace("\"", "").split(","); int[] o = new int[2]; in.runOnMainSync(() -> a.web.getLocationOnScreen(o)); int y = o[1] + Integer.parseInt(p[2]);
         orden("input swipe " + (o[0] + Integer.parseInt(p[0])) + " " + y + " " + (o[0] + Integer.parseInt(p[1])) + " " + y + " 400");
     }
 
@@ -64,6 +64,6 @@ public class RecorridoTest {
         try (Cursor c = r.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, new String[]{MediaStore.MediaColumns.SIZE}, MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?", new String[]{"nota - voz limpia%"}, null)) { assertTrue("el audio no está guardado", c != null && c.moveToFirst() && c.getLong(0) > 20000); }
 
         // Deslizar borra sólo ese
-        js("document.getElementById('volver').click()"); esperar("document.querySelectorAll('#lista li').length===2", 10); js("document.getElementById('historial').open=true;document.getElementById('historial').scrollIntoView()"); despejar(); js("window.__p=[];for(const t of ['pointerdown','pointermove','pointerup','pointercancel'])addEventListener(t,e=>__p.push(t.slice(7)+':'+Math.round(e.clientX)+','+Math.round(e.clientY)+':'+(e.target.className||e.target.tagName)),true)"); deslizar(".abre"); android.util.Log.i("Voz", "gesto: " + js("__p.join(' ')+' | '+JSON.stringify(document.querySelector('#lista li').getBoundingClientRect())+' '+devicePixelRatio+' '+document.querySelector('#lista li').className")); foto("9-deslizar"); esperar("!!document.querySelector('.deshacer')", 3); esperar("document.querySelectorAll('#lista li').length===1", 10); assertTrue("borró el que no era", js("document.getElementById('lista').innerText").contains("prueba"));
+        js("document.getElementById('volver').click()"); esperar("document.querySelectorAll('#lista li').length===2", 10); js("document.getElementById('historial').open=true;document.getElementById('historial').scrollIntoView()"); despejar(); deslizar(".abre"); foto("9-deslizar"); esperar("!!document.querySelector('.deshacer')", 3); esperar("document.querySelectorAll('#lista li').length===1", 10); assertTrue("borró el que no era", js("document.getElementById('lista').innerText").contains("prueba"));
     }
 }
