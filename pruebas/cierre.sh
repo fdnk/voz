@@ -3,7 +3,7 @@
 P=dev.fdnk.voz; R=resultados; falla() { echo "FALLA: $1"; adb exec-out screencap -p > $R/falla-cierre.png; adb logcat -d -s Voz AndroidRuntime | tail -40; exit 1; }
 esperar() { for _ in $(seq $2); do adb logcat -d -s Voz | grep -qF "$1" && return; sleep 1; done; falla "no llegó: $1"; }
 pid() { adb shell pidof $P | tr -d '\r'; }
-hechos() { adb exec-out run-as $P sh -c 'cat no_backup/trabajo/$(ls no_backup/trabajo | grep ^[0-9] | tail -1)/tramos.bin' 2>/dev/null | tr -d '\0' | wc -c; }
+hechos() { adb exec-out "run-as $P sh -c 'cat no_backup/trabajo/\$(ls no_backup/trabajo | grep ^[0-9] | tail -1)/tramos.bin'" 2>/dev/null | tr -d '\0' | wc -c; }
 abrir() { adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity > /dev/null; }
 matar() { adb shell run-as $P kill -9 "$(pid)"; sleep 2; }
 fuera() { adb shell input keyevent HOME; sleep 1; }
