@@ -5,6 +5,7 @@ Limpia la voz de tus videos en el propio teléfono o computadora. Saca el ruido 
 *Free, on-device voice cleanup for videos. Android app and web app, powered by MossFormer2. The interface is in Spanish.*
 
 <p>
+  <img src="docs/limpio.png" width="260" alt="Pantalla con el video limpio, la onda de la voz y dos mejoras sugeridas">
   <img src="docs/ajuste.png" width="260" alt="Ajuste Suavizar las S encendido, con su barra y la vista previa">
 </p>
 
@@ -15,10 +16,10 @@ Limpia la voz de tus videos en el propio teléfono o computadora. Saca el ruido 
 
 ## Estado
 
-En desarrollo. Todavía no hay una versión para descargar ni una página publicada.
+En desarrollo. **[Bajar la versión de prueba para Android](https://github.com/fdnk/voz/releases/tag/v0.1.5-prueba)** (115 MB, Android 10 o posterior, 64 bits). La versión web todavía no está publicada.
 
 - **Web:** funciona en la PC. Falta probarla en iPhone.
-- **Android:** compila y pasa una prueba automática completa en un teléfono virtual. Falta probarla en teléfonos reales y medir cuánto tarda. Necesita Android 10 o posterior.
+- **Android:** compila y pasa una prueba automática completa en un teléfono virtual. Falta probarla en teléfonos reales y medir cuánto tarda.
 
 ## Probar la versión web
 
