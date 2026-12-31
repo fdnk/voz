@@ -1,0 +1,42 @@
+# Desarrollo
+
+    cd web && npm install
+    npm run dev                          # http://localhost:5180
+    npm run build && npm run preview     # versión final, http://localhost:5181
+
+- `web/src/app.js`: interfaz
+- `web/src/medios.js`: leer y guardar el video
+- `web/src/audio/`: diagnóstico y ajustes
+- `web/src/motor/`: MossFormer2
+- `android/`: app de Android
+- `modelos/`: preparación del modelo
+- `pruebas/`: comprobaciones
+
+## Modelos
+
+No van en el código. Salen de la [conversión a ONNX de MossFormer2_SE_48K](https://huggingface.co/moonbox-dev/MossFormer2_SE_48K-ONNX). Hace falta Python con `onnx`, `onnxruntime` y `numpy`.
+
+1. Guardá las versiones fp16 e int8 como `modelos/fp16.onnx` y `modelos/int8.onnx`.
+2. Dentro de `modelos/`, corré `python preparar.py fp16` y `python preparar.py int8`.
+3. En `web/`, corré `npm install`.
+4. Desde la raíz del proyecto, corré `python modelos/partir.py`. Deja las partes en `web/public/modelo/`.
+
+Con placa gráfica se usa fp16; en dispositivos sin aceleración, int8. El int8 ya preparado para Android está en la publicación [`modelo-v1`](https://github.com/fdnk/voz/releases/tag/modelo-v1).
+
+## Orden de los ajustes
+
+Graves → caja → cuerpo → claridad → agudos → volumen parejo → S → pausas → volumen final.
+
+El orden en sí no cambia el resultado (medido con `pruebas/orden.mjs`). Quitar caja sube las S entre 3,6 y 4,4 dB frente a la voz; `ganS`, en `web/src/audio/sonido.js`, lo compensa. También sube el ruido de las pausas, y `ganP` lo baja en la misma medida. Limpiar después de los ajustes, o dos veces, se probó y no ayuda.
+
+## App de Android
+
+Muestra la misma interfaz de `web/`, incluida dentro de la app. La limpieza corre nativa: `Senal.java` y `Limpiar.java` son copia fiel de `web/src/motor/`. Si cambia uno, tiene que cambiar el otro; `Cotejo` lo verifica. `web/src/nativo.js` conecta ambas partes y `web/pruebas/android.html` imita al teléfono en la PC.
+
+GitHub Actions la compila en cada cambio de `main`, recorre la app en un emulador con una voz sintética y compara el resultado con el de la web.
+
+`prueba.keystore` es pública y firma sólo versiones de prueba. Cualquiera puede firmar con ella: no instales un APK de prueba que venga de otro lado. Las versiones oficiales van a usar otra clave, que no va a estar en el repositorio.
+
+## Publicar la web
+
+`npm run build` deja el sitio en `web/dist/`. Ningún archivo supera los 25 MB, el límite de Cloudflare Pages. `_headers` activa el uso de varios núcleos y, por ahora, pide a los buscadores que no indexen el sitio: hay que sacar esa línea al lanzar.
