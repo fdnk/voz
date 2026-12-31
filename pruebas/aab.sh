@@ -4,6 +4,7 @@ set -eo pipefail; AAB=$1; D=android/app/build/aab; mkdir -p $D; falla() { echo "
 gh release download 1.18.3 -R google/bundletool -p bundletool-all-1.18.3.jar -O $D/bundletool.jar --clobber; echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $D/bundletool.jar" | sha256sum -c
 bt() { java -jar $D/bundletool.jar "$@"; }; dato() { bt dump manifest --bundle=$AAB --xpath="$1"; }
 echo "Permisos:"; dato '/manifest/uses-permission/@android:name' | bash pruebas/permisos.sh
+if dato '/manifest/application/provider/@android:name' | grep -i telemetry; then falla "ONNX Runtime volvió a incluir su telemetría"; fi
 C=$(dato '/manifest/@android:versionCode'); echo "Versión $(dato '/manifest/@android:versionName'), código $C, para API $(dato '/manifest/uses-sdk/@android:targetSdkVersion')"
 [ "$C" = $((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT)) ] || falla "versionCode inesperado: $C"
 huella() { keytool -printcert "$@" | grep -m1 "SHA256:" | tr -d ' \t'; }; F=$(huella -jarfile $AAB); keytool -exportcert -keystore android/app/prueba.keystore -storepass android -alias prueba -file $D/prueba.cer 2> /dev/null; P=$(huella -file $D/prueba.cer)

@@ -170,6 +170,7 @@ function frase() { let i; do i = Math.floor(Math.random() * FRASES.length); whil
 const acerca = $("acerca"); $("abrir-acerca").onclick = () => { acerca.showModal(); acerca.scrollTop = 0; }; $("cerrar-acerca").onclick = () => acerca.close(); acerca.onclick = e => { if (e.target === acerca) acerca.close(); };
 $("version").textContent = nativo ? t("Versión {v}", { v: nativo.version() }) : ""; $("version").hidden = !nativo;
 $("privacidad").textContent = nativo ? t("La app no tiene permiso para usar internet. El historial queda en tu teléfono y lo borrás cuando quieras.") : t("Tu navegador sólo descarga la página y el programa que limpia.");
+if (LANG === "en") $("politica").href = "https://www.fdnk.dev/voz/privacy/";
 $("licencias").ontoggle = async () => {
   const d = $("textos"); if (!$("licencias").open || d.children.length) return;
   const traer = async f => { const r = await fetch("./" + f); if (!r.ok) throw new Error(f); return r.text(); }, poner = (s, en) => { const p = document.createElement("p"); s.split(/(https:\/\/\S+)/).forEach((x, i) => { if (i % 2) { const a = document.createElement("a"); a.href = a.textContent = x; a.target = "_blank"; a.rel = "noopener"; p.append(a); } else p.append(x); }); en.append(p); };

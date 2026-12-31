@@ -37,6 +37,8 @@ El orden en sí no cambia el resultado (medido con `pruebas/orden.mjs`). Quitar 
 
 Muestra la misma interfaz de `web/`, incluida dentro de la app. La limpieza corre nativa: `Senal.java` y `Limpiar.java` son copia fiel de `web/src/motor/`. Si cambia uno, tiene que cambiar el otro; `Cotejo` lo verifica. La diferencia es que Android limpia varios tramos a la vez, uno por núcleo, y la web de a uno. `web/src/nativo.js` conecta ambas partes y `web/pruebas/android.html` imita al teléfono en la PC.
 
+ONNX Runtime para Android trae telemetría encendida y agrega permisos de internet al compilar. Voz saca esos permisos y su `TelemetryInitializer` en el manifiesto, y `Motor.java` define `ORT_DISABLE_TELEMETRY=1` antes de cargarlo. `pruebas/permisos.sh` hace fallar la compilación si aparece cualquier permiso fuera de la lista. En la web no hay telemetría.
+
 `Proyecto.java` guarda cada trabajo en su carpeta: sonido original, sonido limpio, tramos terminados y ajustes. De ahí salen el historial y el retomar cuando Android cierra la app. Conserva hasta 20 trabajos o 1 GB y siempre deja 500 MB libres; borra primero los más viejos.
 
 GitHub Actions la compila en cada cambio de `main`, recorre la app en un emulador con una voz sintética y compara el resultado con el de la web.

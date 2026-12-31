@@ -31,7 +31,7 @@ export const EN = {
   "Se cortó la descarga. Revisá tu conexión y volvé a elegir el archivo.": "The download was interrupted. Check your connection and choose the file again.", "Este dispositivo no pudo terminar la limpieza. Cerrá otras apps y probá de nuevo.": "This device couldn't finish cleaning. Close other apps and try again.", "Volvé a elegir el archivo. Lo que ya se limpió está guardado.": "Choose the file again. What was already cleaned is saved.",
   // Acerca de
   "Hecho por": "Made by", "Acerca de": "About", "Cerrar": "Close", "Versión {v}": "Version {v}", "Limpia la voz de tus videos sin que salgan de tu dispositivo. Gratis y de código abierto.": "Cleans up the voice in your videos without them ever leaving your device. Free and open source.",
-  "Conocé a quién la hizo": "Meet the maker", "Código fuente": "Source code", "Privacidad": "Privacy", "Licencias": "Licenses",
+  "Conocé a quién la hizo": "Meet the maker", "Código fuente": "Source code", "Privacidad": "Privacy", "Política de privacidad completa": "Full privacy policy", "Licencias": "Licenses",
   "Tus videos y audios se procesan en tu dispositivo y no se envían a ningún lado. No hay cuenta, anuncios ni estadísticas de uso.": "Your videos and audio are processed on your device and aren't sent anywhere. There are no accounts, ads or usage tracking.",
   "La app no tiene permiso para usar internet. El historial queda en tu teléfono y lo borrás cuando quieras.": "The app has no permission to use the internet. Your history stays on your phone, and you can delete it whenever you want.",
   "Tu navegador sólo descarga la página y el programa que limpia.": "Your browser only downloads the page and the cleaning software.",

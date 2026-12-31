@@ -90,7 +90,7 @@ main { flex: 1; display: flex; flex-direction: column; }
 #acerca::backdrop { background: rgb(5 14 18 / .72); } #acerca .marca { font-size: 1.5rem; min-height: 48px; } #acerca > p { margin-bottom: 16px; }
 #cerrar-acerca { position: absolute; top: 20px; right: 16px; background: none; }
 .enlace, #acerca > details { border-top: 1px solid var(--linea); } .enlace { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; text-decoration: none; } .enlace b { color: var(--voz); font-weight: 600; }
-#acerca details p { padding-bottom: 14px; color: var(--suave); font-size: .9375rem; } #textos p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; } #textos a { color: var(--texto); } #textos details { border-top: 1px solid var(--linea); }
+#acerca details p { padding-bottom: 14px; color: var(--suave); font-size: .9375rem; } #textos p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; } #textos a, #politica { color: var(--texto); } #textos details { border-top: 1px solid var(--linea); }
 @keyframes frase { from { opacity: 0; transform: rotate(-1.5deg) scale(.6); } }
 
 /* Aviso de auriculares: bajan sobre la onda y el ruido gris se vuelve voz. */

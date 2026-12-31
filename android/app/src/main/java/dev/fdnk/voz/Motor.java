@@ -12,6 +12,7 @@ import java.util.Collections;
 
 /** MossFormer2 corriendo nativo con ONNX Runtime. El modelo viaja dentro de la app y todos los hilos comparten una sola copia. */
 final class Motor implements AutoCloseable {
+    static { try { android.system.Os.setenv("ORT_DISABLE_TELEMETRY", "1", true); } catch (android.system.ErrnoException e) { throw new IllegalStateException(e); } } // antes de cargar ONNX Runtime: apaga toda su telemetría
     private static final long POR_TRAMO = 90L << 20; // memoria que pide cada tramo en curso, con margen
     private final OrtEnvironment env = OrtEnvironment.getEnvironment(); private final OrtSession sesion;
     /** Cuántos tramos conviene limpiar a la vez. */
