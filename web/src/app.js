@@ -22,7 +22,7 @@ function limpiarAudio(x, vivo) {
     const w = motor(); espera = m => {
       if (!vivo()) return;
       if (m.tipo === "modelo") progreso("Preparando la limpieza", m.p < 1 ? `Descarga única: ${Math.round(m.p * 100)} %` : "", m.p);
-      else if (m.tipo === "preparando") progreso("Limpiando tu voz", "Empezando", 0);
+      else if (m.tipo === "preparando") { progreso("Limpiando tu voz", "Empezando", 0); avisarAuriculares(); }
       else if (m.tipo === "avance") {
         progreso("Limpiando tu voz", reloj(m.seg / m.p * (1 - m.p)), m.p);
         const w = x.length / N, a = Math.floor(m.en / w), z = Math.min(N, Math.ceil((m.en + (m.largo ?? m.trozo.length)) / w)), q = m.picos || picos(m.trozo, Math.max(1, z - a)); for (let i = a; i < z; i++) pVoz[i] = Math.max(pVoz[i], q[i - a] * escala); pintar();
@@ -40,10 +40,21 @@ async function abrir(archivo) {
     pRuido = picos(m.audio, N); escala = .95 / Math.max(...pRuido, 1e-4); pRuido = pRuido.map(v => v * escala); pintar(); progreso("Preparando la limpieza", "", 0);
     const y = await limpiarAudio(m.audio, vivo); if (!vivo()) return; if (Voz.lufs(y) < -50) throw new ErrorMedio("sin-voz");
     const A = son.cargar(m.audio, y); pVoz = picos(y, N).map(v => v * escala); m.audio = null; armar(A); paso("listo"); pintar(); $("play").focus({ preventScroll: true });
+    if (cascos.open && !cascos.classList.contains("puestos")) $("cascos-texto").textContent = "Tu voz ya está limpia. Ponételos para notar qué cambió y elegir bien los ajustes.";
   } catch (e) { if (!vivo()) return; if (!(e instanceof ErrorMedio)) console.error(e); inicio(ERRORES[e.motivo] || ERRORES.formato); } finally { if (vivo()) { candado?.release().catch(() => {}); candado = null; } }
 }
 function paso(p) { B.dataset.paso = p; $("inicio").hidden = p !== "inicio"; $("editor").hidden = p === "inicio"; scrollTo(0, 0); }
-function inicio(error) { trabajo++; son.parar(); if (B.dataset.paso === "proceso") apagarMotor(); $("archivo").value = ""; $("error").hidden = !error; $("error").textContent = error || ""; paso("inicio"); B.classList.remove("suena"); muestra(); }
+function inicio(error) { trabajo++; cascos.close(); son.parar(); if (B.dataset.paso === "proceso") apagarMotor(); $("archivo").value = ""; $("error").hidden = !error; $("error").textContent = error || ""; paso("inicio"); B.classList.remove("suena"); muestra(); }
+
+/* ---------- aviso de auriculares ---------- */
+// La app de Android sabe si hay auriculares puestos. El navegador no lo dice: ahí se avisa una sola vez.
+const cascos = $("auriculares"); let mira = 0;
+function avisarAuriculares() {
+  if (nativo ? nativo.auriculares() : localStorage.auriculares) return; if (!nativo) localStorage.auriculares = 1;
+  cascos.classList.remove("puestos"); $("cascos-titulo").textContent = "Mejor con auriculares"; $("cascos-texto").textContent = "Buscalos mientras se limpia tu voz: el parlante esconde detalles."; cascos.showModal(); clearInterval(mira);
+  if (nativo) mira = setInterval(() => { if (!nativo.auriculares()) return; clearInterval(mira); cascos.classList.add("puestos"); $("cascos-titulo").textContent = "¡Listo!"; $("cascos-texto").textContent = "Vas a poder escuchar todos los detalles."; setTimeout(() => cascos.close(), 1400); }, 700);
+}
+cascos.onclose = () => clearInterval(mira); cascos.onclick = e => { if (e.target === cascos) cascos.close(); }; $("cascos-ok").onclick = () => cascos.close();
 
 /* ---------- ajustes ---------- */
 function armar(A) {
@@ -96,7 +107,7 @@ $("anterior").onclick = () => { son.E = { ...son.neutro(), ...JSON.parse(localSt
 function limpiarResultado() { if (resultado) URL.revokeObjectURL(resultado.url); resultado = null; $("listo").hidden = true; $("guardar").hidden = false; $("nota-pie").textContent = ""; }
 $("guardar").onclick = async () => {
   const b = $("guardar"), s = b.querySelector("span"), antes = s.textContent, av = p => b.style.setProperty("--p", p), yo = trabajo; b.disabled = true; $("panel").inert = true; s.textContent = "Guardando"; $("nota-pie").textContent = "";
-  son.sin = null; refrescar();
+  if (son.suena) pausar(); son.sin = null; refrescar();
   try {
     if (IDS.some(k => son.E[k].on)) localStorage.ajustes = JSON.stringify(son.E);
     const y = await son.final(), g = nativo ? .6 : .9; av(.1); const r = await guardar(medio, y, p => av(.1 + g * p)); if (yo !== trabajo) return;
@@ -128,5 +139,5 @@ if (import.meta.env.DEV) window.__voz = { son, medio: () => medio, resultado: ()
 if (nativo) {
   const recibir = window.__compartido = async () => { try { const f = await nativo.compartido(); if (!f) return; if (B.dataset.paso !== "inicio") inicio(); abrir(f); } catch (e) { console.error(e); inicio(ERRORES.formato); } }; recibir();
   window.__oculta = () => { if (son.suena) pausar(); };
-  let aviso = 0; window.__atras = () => { if (B.dataset.paso === "inicio") return false; if (!resultado && Date.now() - aviso > 3000) { aviso = Date.now(); nativo.decir(B.dataset.paso === "proceso" ? "Tocá otra vez para cancelar" : "Tocá otra vez para salir sin guardar"); } else inicio(); return true; };
+  let aviso = 0; window.__atras = () => { if (cascos.open) { cascos.close(); return true; } if (B.dataset.paso === "inicio") return false; if (!resultado && Date.now() - aviso > 3000) { aviso = Date.now(); nativo.decir(B.dataset.paso === "proceso" ? "Tocá otra vez para cancelar" : "Tocá otra vez para salir sin guardar"); } else inicio(); return true; };
 }

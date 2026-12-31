@@ -72,10 +72,27 @@ main { flex: 1; display: flex; flex-direction: column; }
 #pie .nota:empty { display: none; } #pie .nota { margin-top: 8px; text-align: center; } #listo { display: flex; gap: 10px; } #listo .ficha { min-height: 60px; } #compartir[hidden] + .ficha { flex: 1; }
 #soltar { position: fixed; inset: 12px; display: none; place-items: center; border: 3px dashed var(--voz); border-radius: 24px; background: rgb(15 34 41 / .94); font-size: 2rem; font-weight: 700; z-index: 9; pointer-events: none; } .arrastra #soltar { display: grid; }
 
+/* Aviso de auriculares: bajan sobre la onda y el ruido gris se vuelve voz. */
+#auriculares { width: 100%; max-width: 440px; margin: auto auto 0; padding: 28px 24px max(24px, env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0; background: var(--alto); color: var(--texto); text-align: center; }
+#auriculares::backdrop { background: rgb(5 14 18 / .72); }
+#auriculares[open] { animation: subir .35s cubic-bezier(.2, .8, .2, 1); } #auriculares[open]::backdrop { animation: aparecer .3s; }
+#auriculares h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.015em; margin: 14px 0 6px; } #auriculares p { color: var(--suave); min-height: 2.9em; text-wrap: balance; } #auriculares .cta { margin-top: 20px; }
+.puestos .cta { visibility: hidden; }
+#cascos { width: 200px; height: 150px; overflow: visible; }
+#cascos .casco { stroke: var(--texto); stroke-width: 7; animation: bajar .75s .25s cubic-bezier(.3, 1.5, .5, 1) both; } #cascos rect { fill: var(--texto); stroke: none; transform-box: fill-box; transform-origin: center; }
+#cascos .izq { animation: apretar .35s .85s ease-out; --x: 5px; } #cascos .der { animation: apretar .35s .85s ease-out; --x: -5px; }
+#cascos .ondas path { stroke: var(--voz); stroke-width: 6; transform-box: fill-box; transform-origin: center; animation: ruido .85s linear, voz 1.5s .85s ease-in-out infinite; }
+#cascos .ondas path:nth-child(2) { animation-delay: 0s, 1s; } #cascos .ondas path:nth-child(3) { animation-delay: 0s, 1.15s; } #cascos .ondas path:nth-child(4) { animation-delay: 0s, 1.3s; } #cascos .ondas path:nth-child(5) { animation-delay: 0s, 1.45s; }
+@keyframes subir { from { transform: translateY(60px); opacity: 0; } } @keyframes aparecer { from { opacity: 0; } }
+@keyframes bajar { from { transform: translateY(-46px); opacity: 0; } } @keyframes apretar { 40% { transform: translateX(var(--x)); } }
+@keyframes ruido { 0%, 85% { stroke: var(--ruido); } 0%, 40%, 80% { transform: scaleY(.7); } 20%, 60% { transform: scaleY(1.12); } }
+@keyframes voz { 50% { transform: scaleY(.55); } }
+
 @media (min-width: 860px) {
+  #auriculares { margin: auto; border-radius: 24px; padding: 32px; }
   header { padding: 0 32px; height: 64px; }
   #inicio { gap: 32px; padding-bottom: 72px; } #elegir { width: auto; align-self: flex-start; padding: 0 36px; } #inicio .nota { text-align: left; } #error { text-align: left; }
   #editor { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 48px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 8px 32px 32px; align-items: start; }
   #escena { padding: 0; gap: 14px; } #marco video { max-height: calc(100dvh - 290px); } #panel { padding: 0; } #pie { position: static; margin: 20px 0 0; padding: 0; border: 0; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, ::backdrop { transition: none !important; animation: none !important; } }

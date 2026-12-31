@@ -19,6 +19,6 @@ export class ObreroNativo {
 }
 export const nativo = N ? {
   async guardar({ blob, nombre }, alAvanzar) { try { N.abrirSalida(nombre, blob.type); await mandar(blob, alAvanzar); return N.cerrar(); } catch (e) { N.soltar(); throw e; } },
-  compartir: (uri, tipo) => N.compartir(uri, tipo), decir: t => N.decir(t),
+  compartir: (uri, tipo) => N.compartir(uri, tipo), decir: t => N.decir(t), auriculares: () => N.auriculares(),
   async compartido() { const t = N.compartido(); if (!t) return null; const { nombre, tipo } = JSON.parse(t); return new File([await (await fetch("/compartido/video?" + Date.now())).blob()], nombre, { type: tipo }); }
 } : null;

@@ -1,6 +1,7 @@
 package dev.fdnk.voz;
 
 import android.content.*;
+import android.media.*;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -29,6 +30,11 @@ final class Puente {
     @JavascriptInterface public void limpiar() { Servicio.iniciar(a); }
     @JavascriptInterface public void cancelar() { Servicio.cancelar(); }
     @JavascriptInterface public void pedirAvisos() { a.runOnUiThread(a::pedirAvisos); }
+    /** Dice si hay auriculares conectados, con cable o Bluetooth. Un parlante Bluetooth no se puede distinguir. */
+    @JavascriptInterface public boolean auriculares() {
+        for (AudioDeviceInfo d : a.getSystemService(AudioManager.class).getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (d.getType()) { case AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_HEARING_AID: return true; default: }
+        return false;
+    }
     @JavascriptInterface public String compartido() { return a.tomarCompartido(); }
     @JavascriptInterface public void compartir(String uri, String tipo) { Uri u = Uri.parse(uri); Intent i = new Intent(Intent.ACTION_SEND).setType(tipo).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri("", u)); a.runOnUiThread(() -> a.startActivity(Intent.createChooser(i, null))); }
     @JavascriptInterface public void decir(String t) { a.runOnUiThread(() -> Toast.makeText(a, t, Toast.LENGTH_SHORT).show()); }
