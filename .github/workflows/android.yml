@@ -1,3 +1,4 @@
+# versionCode sale del número de corrida de este archivo: si se renombra, vuelve a 1 (ver android/app/build.gradle.kts).
 name: Android
 on: { push: { branches: [main], paths-ignore: ["docs/**", "*.md"] }, workflow_dispatch: {} }
 permissions: { contents: read }
@@ -9,16 +10,7 @@ jobs:
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
-      - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@v6
-        with: { gradle-version: "9.9.4" }
-      - name: Interfaz
-        run: cd web && npm ci && npx vite build && rm -rf dist/modelo dist/sw.js dist/_headers && mkdir -p ../android/app/src/main/assets && cp -r dist ../android/app/src/main/assets/www
-      - name: Modelo
-        run: gh release download modelo-v1 -p int8-web.onnx -O android/app/src/main/assets/modelo.onnx && sha256sum -c modelos/int8-web.sha256
+      - uses: ./.github/actions/preparar
       - name: Video de prueba (voz sintética con ruido)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
@@ -30,10 +22,48 @@ jobs:
           ffprobe -v error -show_entries stream=codec_name,duration -of compact android/app/src/androidTest/assets/prueba.mp4
       - name: Compilar
         run: cd android && gradle --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest && ls -la app/build/outputs/apk/*
+      - name: Sin internet ni permisos de más
+        run: for f in android/app/build/outputs/apk/release/*.apk; do echo "$f"; $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2 dump permissions "$f" | grep -oP "(?<=^uses-permission: name=')[^']+" | bash pruebas/permisos.sh || exit 1; done
       - uses: actions/upload-artifact@v7
         with: { name: voz-apk, path: android/app/build/outputs/apk/release/app-arm64-v8a-release.apk }
       - uses: actions/upload-artifact@v7
         with: { name: apk-prueba, retention-days: 3, path: "android/app/build/outputs/apk/**/debug/*.apk" }
+  # AAB para Google Play. Sin la clave de subida en los secretos se revisa con una clave descartable, no se entrega y la tarea falla.
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/preparar
+      - name: Sin clave, o con la de prueba, no compila
+        run: |
+          niega() { ! (cd android && gradle --no-daemon -q bundleRelease) > /tmp/niega.txt 2>&1 && grep -F "$1" /tmp/niega.txt || { cat /tmp/niega.txt; exit 1; }; }
+          niega "Falta la clave de subida"
+          VOZ_CLAVE_ARCHIVO=$PWD/android/app/prueba.keystore VOZ_CLAVE_CONTRASENA=android VOZ_CLAVE_ALIAS=prueba niega "prueba.keystore es pública"
+      - name: Clave de subida
+        id: clave
+        env: { CLAVE: "${{ secrets.VOZ_CLAVE_BASE64 }}", CONTRASENA: "${{ secrets.VOZ_CLAVE_CONTRASENA }}", ALIAS: "${{ secrets.VOZ_CLAVE_ALIAS }}" }
+        run: |
+          if [ -n "$CLAVE" ] && [ -n "$CONTRASENA" ] && [ -n "$ALIAS" ]; then base64 -d <<< "$CLAVE" > "$RUNNER_TEMP/subida.jks" && echo "real=si" >> "$GITHUB_OUTPUT"
+          else keytool -genkeypair -keystore "$RUNNER_TEMP/subida.jks" -storetype PKCS12 -storepass descartable -alias descartable -keyalg RSA -keysize 2048 -validity 1 -dname CN=descartable; fi
+      - name: Compilar el AAB
+        env:
+          VOZ_CLAVE_CONTRASENA: "${{ steps.clave.outputs.real == 'si' && secrets.VOZ_CLAVE_CONTRASENA || 'descartable' }}"
+          VOZ_CLAVE_ALIAS: "${{ steps.clave.outputs.real == 'si' && secrets.VOZ_CLAVE_ALIAS || 'descartable' }}"
+        run: cd android && VOZ_CLAVE_ARCHIVO="$RUNNER_TEMP/subida.jks" gradle --no-daemon bundleRelease
+      - name: Revisar el AAB
+        run: bash pruebas/aab.sh android/app/build/outputs/bundle/release/app-release.aab
+      - uses: actions/upload-artifact@v7
+        with: { name: apk-del-aab, retention-days: 3, path: android/app/build/aab/universal.apk, if-no-files-found: error }
+      - name: Entregar sólo si está firmado con la clave de subida
+        if: steps.clave.outputs.real != 'si'
+        run: |
+          echo "::error::Faltan los secretos VOZ_CLAVE_BASE64, VOZ_CLAVE_CONTRASENA y VOZ_CLAVE_ALIAS. El AAB se revisó con una clave descartable y no se entrega. Pasos en docs/play/pasos.md."; exit 1
+      - uses: actions/upload-artifact@v7
+        with: { name: voz-play-aab, path: android/app/build/outputs/bundle/release/app-release.aab, if-no-files-found: error }
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/subida.jks"
   motor:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -72,3 +102,20 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: resultados, path: "resultados/*.*", if-no-files-found: ignore }
+  # Android 10 y 14 usan dataSync; Android 15, mediaProcessing (lo revisa el recorrido).
+  tipo:
+    needs: [app, play]
+    if: ${{ !cancelled() && needs.app.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { api: [29, 34] } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: apk-prueba, path: android/app/build/outputs/apk }
+      - uses: actions/download-artifact@v8
+        with: { name: apk-del-aab, path: aab }
+      - name: Aceleración del emulador
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, disk-size: 4096M, emulator-boot-timeout: 300, profile: pixel_6, ram-size: 4096M, cores: 4, heap-size: 512M, disable-animations: true, script: bash pruebas/tipo.sh }

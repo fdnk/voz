@@ -23,7 +23,7 @@ public final class Servicio extends Service {
     @Override public void onCreate() { avisos = getSystemService(NotificationManager.class); canal(this); }
     static void canal(Context c) { c.getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("limpieza", c.getString(R.string.canal), NotificationManager.IMPORTANCE_LOW)); }
     @Override public int onStartCommand(Intent i, int f, int id) {
-        startForeground(1, aviso(this, getString(R.string.limpiando), 0, true, ""), tipo());
+        startForeground(1, aviso(this, getString(R.string.limpiando), 0, true, ""), tipo()); Log.i("Voz", "primer plano: limpieza, tipo " + getForegroundServiceType());
         final int yo = i == null ? -1 : i.getIntExtra("turno", -1); new Thread(() -> { synchronized (uno) { if (yo == turno.get()) trabajar(yo); } stopSelf(id); }, "limpieza").start(); return START_NOT_STICKY;
     }
     static int tipo() { return Build.VERSION.SDK_INT >= 35 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING : ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC; }

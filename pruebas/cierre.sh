@@ -9,7 +9,8 @@ abrir() { adb shell am start -a android.intent.action.MAIN -c android.intent.cat
 matar() { adb shell run-as $P kill -9 "$(pid)"; sleep 2; }
 fuera() { adb shell input keyevent HOME; sleep 1; }
 ID=$(adb shell content query --uri content://media/external/video/media --projection _id:_display_name | grep larga.mp4 | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); [ -n "$ID" ] || falla "falta el video largo"
-adb shell am force-stop $P; adb logcat -c
+adb shell am force-stop $P; adb shell run-as $P rm -rf no_backup/trabajo # si no, `hechos` cuenta los tramos del trabajo anterior
+adb logcat -c
 adb shell am start -n $P/.MainActivity -a android.intent.action.SEND -t video/mp4 --eu android.intent.extra.STREAM content://media/external/video/media/$ID > /dev/null
 for _ in $(seq 120); do [ "$(hechos)" -ge 5 ] && break; sleep 1; done; [ "$(hechos)" -ge 5 ] || falla "no empezó a limpiar"
 

@@ -11,7 +11,7 @@ public final class Resguardo extends Service {
     static void terminar(Context c) { if (!activo) return; activo = false; new Handler(Looper.getMainLooper()).postDelayed(() -> { if (!activo) c.getApplicationContext().stopService(new Intent(c, Resguardo.class)); }, 1500); /* Android exige que un servicio recién pedido llegue a arrancar */ }
     private PowerManager.WakeLock despierto;
     @Override public IBinder onBind(Intent i) { return null; }
-    @Override public void onCreate() { Servicio.canal(this); startForeground(3, Servicio.aviso(this, getString(R.string.guardando), 0, true, ""), Servicio.tipo()); }
+    @Override public void onCreate() { Servicio.canal(this); startForeground(3, Servicio.aviso(this, getString(R.string.guardando), 0, true, ""), Servicio.tipo()); android.util.Log.i("Voz", "primer plano: guardado, tipo " + getForegroundServiceType()); }
     @Override public int onStartCommand(Intent i, int f, int id) {
         startForeground(3, Servicio.aviso(this, getString(R.string.guardando), 0, true, ""), Servicio.tipo());
         if (despierto == null) { despierto = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "voz:guardado"); despierto.acquire(30 * 60 * 1000L); }

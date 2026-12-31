@@ -18,4 +18,8 @@ resultados/
 pruebas/ref.py
 entregas/
 *.apk
+*.aab
+*.jks
+*.keystore
+!android/app/prueba.keystore
 .wrangler/

@@ -1,0 +1,17 @@
+name: Preparar la app
+description: Instala las herramientas y deja la interfaz y el modelo dentro de la app de Android
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+    - uses: actions/setup-java@v6
+      with: { distribution: temurin, java-version: 21 }
+    - uses: gradle/actions/setup-gradle@v6
+      with: { gradle-version: "9.9.4" }
+    - name: Interfaz
+      shell: bash
+      run: cd web && npm ci && npx vite build && rm -rf dist/modelo dist/privacidad dist/privacy dist/sw.js dist/_headers && mkdir -p ../android/app/src/main/assets && cp -r dist ../android/app/src/main/assets/www
+    - name: Modelo
+      shell: bash
+      run: gh release download modelo-v1 -p int8-web.onnx -O android/app/src/main/assets/modelo.onnx && sha256sum -c modelos/int8-web.sha256
