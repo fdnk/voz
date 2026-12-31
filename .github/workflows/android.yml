@@ -45,6 +45,8 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - run: cd web && npm ci
+      - name: Traducción completa
+        run: node pruebas/idioma.mjs
       - name: El motor da lo mismo que el de la web
         run: mkdir -p /tmp/co && node pruebas/cotejo.mjs /tmp/co && P=android/app/src && javac -d /tmp/co $P/main/java/dev/fdnk/voz/{Senal,Limpiar}.java $P/test/java/dev/fdnk/voz/Cotejo.java && java -cp /tmp/co dev.fdnk.voz.Cotejo /tmp/co/x.f32 /tmp/co/web.f32
   recorrido:

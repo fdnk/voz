@@ -2,7 +2,7 @@
 :root { --fondo: #0f2229; --alto: #183039; --linea: #2c4852; --ruido: #55737d; --suave: #a3b9c0; --texto: #edf4f5; --voz: #ffc93c; --tinta: #1c1a10; --mal: #ff9d8a; color-scheme: dark; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html { background: var(--fondo); }
+html { background: var(--fondo); } html[lang=en]:not(.ya) body { visibility: hidden; } /* espera la traducción */
 body { font: 400 1rem/1.45 "Figtree Variable", system-ui, sans-serif; color: var(--texto); min-height: 100dvh; display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent; }
 button, input, a, summary { font: inherit; color: inherit; touch-action: manipulation; }
 button, summary, label { cursor: pointer; }
@@ -24,7 +24,7 @@ main { flex: 1; display: flex; flex-direction: column; }
 .ficha[aria-pressed=true] { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
 .nota { color: var(--suave); font-size: .9375rem; } .error, .aviso { color: var(--mal); font-weight: 550; }
 
-#inicio { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; width: 100%; max-width: 760px; margin: auto; padding: 8px 20px max(32px, env(safe-area-inset-bottom)); }
+#inicio { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; width: 100%; max-width: 760px; margin: auto; padding: 8px 20px 24px; }
 #muestra { width: 100%; height: clamp(120px, 24vh, 220px); }
 #inicio .nota, #error { text-align: center; } #inicio .nota { margin-top: -12px; }
 #archivo { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
@@ -83,6 +83,16 @@ main { flex: 1; display: flex; flex-direction: column; }
 #pie .nota:empty { display: none; } #pie .nota { margin-top: 8px; text-align: center; } #listo { display: flex; gap: 10px; } #listo .ficha { min-height: 60px; } #compartir[hidden] + .ficha { flex: 1; }
 #soltar { position: fixed; inset: 12px; display: none; place-items: center; border: 3px dashed var(--voz); border-radius: 24px; background: rgb(15 34 41 / .94); font-size: 2rem; font-weight: 700; z-index: 9; pointer-events: none; } .arrastra #soltar { display: grid; }
 
+#firma { flex: none; padding: 0 20px max(18px, env(safe-area-inset-bottom)); text-align: center; color: var(--suave); }
+#frase { display: inline-block; color: var(--voz); font-weight: 650; text-wrap: balance; transform: rotate(-1.5deg); animation: frase .5s .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+#abrir-acerca { display: block; margin: 2px auto 0; min-height: 48px; padding: 0 16px; border: 0; background: none; font-size: .9375rem; } #abrir-acerca b { color: var(--texto); font-weight: 650; }
+#acerca { width: calc(100% - 32px); max-width: 460px; max-height: min(720px, calc(100dvh - 32px)); margin: auto; padding: 24px; border: 0; border-radius: 24px; background: var(--alto); color: var(--texto); overflow-y: auto; overscroll-behavior: contain; }
+#acerca::backdrop { background: rgb(5 14 18 / .72); } #acerca .marca { font-size: 1.5rem; min-height: 48px; } #acerca > p { margin-bottom: 16px; }
+#cerrar-acerca { position: absolute; top: 20px; right: 16px; background: none; }
+.enlace, #acerca > details { border-top: 1px solid var(--linea); } .enlace { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 600; text-decoration: none; } .enlace b { color: var(--voz); font-weight: 600; }
+#acerca details p { padding-bottom: 14px; color: var(--suave); font-size: .9375rem; } #textos p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; } #textos a { color: var(--texto); } #textos details { border-top: 1px solid var(--linea); }
+@keyframes frase { from { opacity: 0; transform: rotate(-1.5deg) scale(.6); } }
+
 /* Aviso de auriculares: bajan sobre la onda y el ruido gris se vuelve voz. */
 #auriculares { width: 100%; max-width: 440px; margin: auto auto 0; padding: 28px 24px max(24px, env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0; background: var(--alto); color: var(--texto); text-align: center; }
 #auriculares::backdrop { background: rgb(5 14 18 / .72); }
@@ -102,7 +112,7 @@ main { flex: 1; display: flex; flex-direction: column; }
 @media (min-width: 860px) {
   #auriculares { margin: auto; border-radius: 24px; padding: 32px; }
   header { padding: 0 32px; height: 64px; }
-  #inicio { gap: 32px; padding-bottom: 72px; } #elegir { width: auto; align-self: flex-start; padding: 0 36px; } #inicio .nota { text-align: left; } #error { text-align: left; }
+  #inicio { gap: 32px; } #elegir { width: auto; align-self: flex-start; padding: 0 36px; } #inicio .nota { text-align: left; } #error { text-align: left; }
   #editor { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 48px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 8px 32px 32px; align-items: start; }
   #escena { padding: 0; gap: 14px; } #marco video { max-height: calc(100dvh - 290px); } #panel { padding: 0; } #pie { position: static; margin: 20px 0 0; padding: 0; border: 0; }
 }

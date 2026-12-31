@@ -21,9 +21,9 @@ public final class Servicio extends Service {
     private NotificationManager avisos;
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onCreate() { avisos = getSystemService(NotificationManager.class); canal(this); }
-    static void canal(Context c) { c.getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("limpieza", "Limpieza de videos", NotificationManager.IMPORTANCE_LOW)); }
+    static void canal(Context c) { c.getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("limpieza", c.getString(R.string.canal), NotificationManager.IMPORTANCE_LOW)); }
     @Override public int onStartCommand(Intent i, int f, int id) {
-        startForeground(1, aviso(this, "Limpiando tu voz", 0, true, ""), tipo());
+        startForeground(1, aviso(this, getString(R.string.limpiando), 0, true, ""), tipo());
         final int yo = i == null ? -1 : i.getIntExtra("turno", -1); new Thread(() -> { synchronized (uno) { if (yo == turno.get()) trabajar(yo); } stopSelf(id); }, "limpieza").start(); return START_NOT_STICKY;
     }
     static int tipo() { return Build.VERSION.SDK_INT >= 35 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING : ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC; }
@@ -47,12 +47,12 @@ public final class Servicio extends Service {
                 hilos = m.hilos; t1 = SystemClock.elapsedRealtime();
                 fin = Limpiar.correr(x, y, marcas, n, m.hilos, m::nueva, (p, hecho, desde, hasta) -> {
                     if (yo != turno.get()) return; int i = (int) (desde / w), z = Math.min(BARRAS, (int) Math.ceil(hasta / w)); JSONArray q = new JSONArray(); for (float v : Limpiar.picos(y, desde, hasta, Math.max(1, z - i))) try { q.put((double) v); } catch (JSONException e) { throw new IllegalStateException(e); }
-                    decir("avance", "p", p, "seg", (SystemClock.elapsedRealtime() - t1) / 1000.0, "faltan", hecho > base ? (SystemClock.elapsedRealtime() - t1) / 1000.0 * (1 - hecho) / (hecho - base) : -1, "en", desde, "largo", hasta - desde, "picos", q); avisos.notify(1, aviso(this, "Limpiando tu voz", (int) (p * 100), true, ""));
+                    decir("avance", "p", p, "seg", (SystemClock.elapsedRealtime() - t1) / 1000.0, "faltan", hecho > base ? (SystemClock.elapsedRealtime() - t1) / 1000.0 * (1 - hecho) / (hecho - base) : -1, "en", desde, "largo", hasta - desde, "picos", q); avisos.notify(1, aviso(this, getString(R.string.limpiando), (int) (p * 100), true, ""));
                 }, () -> yo != turno.get());
             }
             if (!fin || yo != turno.get()) return; long t2 = SystemClock.elapsedRealtime(); Log.i("Voz", "limpieza: audio " + n / 48000 + " s, carga " + (t1 - t0) + " ms, proceso " + (t2 - t1) + " ms, hilos " + hilos);
             decir("hecho", "info", new JSONObject().put("medio", "nativo").put("hilos", hilos).put("carga", (t1 - t0) / 1000.0).put("seg", (t2 - t1) / 1000.0));
-            Escucha e = escucha; if (e == null || !e.visible()) avisos.notify(2, aviso(this, "Tu voz ya está limpia", 100, false, "Tocá para escucharla"));
+            Escucha e = escucha; if (e == null || !e.visible()) avisos.notify(2, aviso(this, getString(R.string.limpia), 100, false, getString(R.string.escuchar)));
         } catch (Throwable e) { Log.e("Voz", "limpieza", e); if (yo == turno.get()) decir("error", "mensaje", String.valueOf(e)); }
         finally { if (despierto.isHeld()) despierto.release(); }
     }

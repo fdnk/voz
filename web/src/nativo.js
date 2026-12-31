@@ -28,6 +28,6 @@ export const nativo = N ? {
   // Lo que queda anotado en el teléfono para retomar si Android cierra la app.
   proyecto: () => ficha(N.proyecto()), buscar: (nombre, tam) => ficha(N.buscar(nombre, tam)), abrirProyecto: id => ficha(N.abrirProyecto(id)), historial: () => JSON.parse(N.historial()), quitar: id => N.quitar(id), anotar: o => N.anotar(JSON.stringify(o)), dejar: () => N.dejar(), repetida: () => N.repetida(), traer,
   original(p) { N.usarProyecto(p.uri); return video(p.nombre, p.tipo); },
-  compartir: (uri, tipo) => N.compartir(uri, tipo), decir: t => N.decir(t), auriculares: () => N.auriculares(),
+  compartir: (uri, tipo) => N.compartir(uri, tipo), decir: t => N.decir(t), version: () => N.version(), auriculares: () => N.auriculares(),
   async compartido() { const t = N.compartido(); if (!t) return null; const { nombre, tipo } = JSON.parse(t); return video(nombre, tipo); }
 } : null;

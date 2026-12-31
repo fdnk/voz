@@ -44,7 +44,11 @@ public final class MainActivity extends ComponentActivity implements Servicio.Es
         web = new WebView(this); web.setBackgroundColor(getColor(R.color.fondo)); WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(true); s.setTextZoom(Math.min(130, Math.round(getResources().getConfiguration().fontScale * 100)));
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return sitio.shouldInterceptRequest(r.getUrl()); }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith(SITIO); }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (r.getUrl().toString().startsWith(SITIO)) return false;
+                if (r.hasGesture() && "https".equals(r.getUrl().getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl()).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (ActivityNotFoundException e) { Log.w("Voz", "no hay navegador"); } // los enlaces de "Acerca de" los abre el navegador
+                return true;
+            }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { Log.e("Voz", "la interfaz se cerró"); puente.soltar(); Resguardo.terminar(MainActivity.this); repetida = true; marco.removeView(v); v.destroy(); armar(); return true; }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -56,7 +60,7 @@ public final class MainActivity extends ComponentActivity implements Servicio.Es
     }
     private interface Abre { InputStream ya() throws IOException; }
     private static WebResourceResponse archivo(String tipo, Abre a) { try { return new WebResourceResponse(tipo, tipo.startsWith("text/") ? "utf-8" : null, a.ya()); } catch (IOException | SecurityException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "No existe", null, new ByteArrayInputStream(new byte[0])); } }
-    private static String tipo(String f) { return switch (f.substring(f.lastIndexOf('.') + 1)) { case "html" -> "text/html"; case "js" -> "text/javascript"; case "css" -> "text/css"; case "svg" -> "image/svg+xml"; case "png" -> "image/png"; case "woff2" -> "font/woff2"; case "wasm" -> "application/wasm"; case "webmanifest", "json" -> "application/json"; default -> "application/octet-stream"; }; }
+    private static String tipo(String f) { return switch (f.substring(f.lastIndexOf('.') + 1)) { case "html" -> "text/html"; case "txt" -> "text/plain"; case "js" -> "text/javascript"; case "css" -> "text/css"; case "svg" -> "image/svg+xml"; case "png" -> "image/png"; case "woff2" -> "font/woff2"; case "wasm" -> "application/wasm"; case "webmanifest", "json" -> "application/json"; default -> "application/octet-stream"; }; }
 
     // Video que llega desde "Compartir" en la galería u otra app
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (recibir(i)) web.evaluateJavascript("window.__compartido?.()", null); }

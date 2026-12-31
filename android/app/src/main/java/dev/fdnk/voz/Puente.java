@@ -34,7 +34,7 @@ final class Puente {
     /** Abandona lo que quedó a medio escribir. */
     @JavascriptInterface public synchronized void soltar() { try { if (sale != null) sale.close(); cerrarArchivo(); } catch (IOException ignorada) { } sale = null; if (destino != null) { borrar(destino); notas.edit().remove("pendiente").apply(); } destino = null; }
     @JavascriptInterface public void resguardar(boolean si) { if (si) Resguardo.empezar(a); else Resguardo.terminar(a); }
-    @JavascriptInterface public void avisarGuardado(boolean video) { if (!a.visible()) a.getSystemService(android.app.NotificationManager.class).notify(2, Servicio.aviso(a, video ? "Tu video ya está guardado" : "Tu audio ya está guardado", 100, false, "Tocá para compartirlo")); }
+    @JavascriptInterface public void avisarGuardado(boolean video) { if (!a.visible()) a.getSystemService(android.app.NotificationManager.class).notify(2, Servicio.aviso(a, a.getString(video ? R.string.video_guardado : R.string.audio_guardado), 100, false, a.getString(R.string.compartirlo))); }
 
     @JavascriptInterface public void anotar(String json) { a.atendido = true; Proyecto.anotar(a, json, a.abierto); }
     @JavascriptInterface public String proyecto() { return texto(Proyecto.leer(a)); }
@@ -57,5 +57,8 @@ final class Puente {
     }
     @JavascriptInterface public String compartido() { return a.tomarCompartido(); }
     @JavascriptInterface public void compartir(String uri, String tipo) { Uri u = Uri.parse(uri); Intent i = new Intent(Intent.ACTION_SEND).setType(tipo).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri("", u)); a.runOnUiThread(() -> a.startActivity(Intent.createChooser(i, null))); }
+    /** El mismo idioma que usan los avisos: español si el teléfono está en español, si no inglés. */
+    @JavascriptInterface public String idioma() { return a.getString(R.string.idioma); }
+    @JavascriptInterface public String version() { try { return a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException e) { return ""; } }
     @JavascriptInterface public void decir(String t) { a.runOnUiThread(() -> Toast.makeText(a, t, Toast.LENGTH_SHORT).show()); }
 }

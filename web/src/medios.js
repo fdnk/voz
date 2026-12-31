@@ -1,4 +1,5 @@
 // Entrada y salida: saca el audio de cualquier video y lo vuelve a poner sin tocar la imagen.
+import { t } from "./idioma.js";
 import { Input, ALL_FORMATS, BlobSource, AudioBufferSink, EncodedPacketSink, Output, StreamTarget, Mp4OutputFormat, WebMOutputFormat, EncodedVideoPacketSource, AudioSampleSource, AudioSample, canEncodeAudio } from "mediabunny";
 const SR = 48000;
 export class ErrorMedio extends Error { constructor(motivo) { super(motivo); this.motivo = motivo; } }
@@ -50,7 +51,7 @@ async function codec(preferido) {
 export async function guardar({ video, nombre, archivo }, y, alAvanzar = () => {}, salida = null) {
   let formato = new Mp4OutputFormat({ fastStart: false }), ext = video ? "mp4" : "m4a", tipo = video ? "video/mp4" : "audio/mp4", cual = "aac", vc = null;
   if (video) { vc = await video.getCodec(); if (!vc) throw new ErrorMedio("video"); if (vc === "vp8" || (/webm/.test(archivo.type) && vc !== "avc" && vc !== "hevc")) { formato = new WebMOutputFormat(); ext = "webm"; tipo = "video/webm"; cual = "opus"; } }
-  const final = `${nombre} - voz limpia.${ext}`, D = salida ? { flujo: await salida(final, tipo) } : deposito(), out = new Output({ format: formato, target: new StreamTarget(D.flujo, { chunked: true, chunkSize: 4 * 2 ** 20 }) });
+  const final = `${nombre} - ${t("voz limpia")}.${ext}`, D = salida ? { flujo: await salida(final, tipo) } : deposito(), out = new Output({ format: formato, target: new StreamTarget(D.flujo, { chunked: true, chunkSize: 4 * 2 ** 20 }) });
   const a = new AudioSampleSource(await codec(cual)); let v = null;
   if (video) { v = new EncodedVideoPacketSource(vc); out.addVideoTrack(v, { rotation: await video.getRotation() }); }
   out.addAudioTrack(a); await out.start();

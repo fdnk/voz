@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="idioma">es</string>
+    <string name="limpiar_voz">Limpiar la voz</string>
+    <string name="canal">Limpieza de videos</string>
+    <string name="limpiando">Limpiando tu voz</string>
+    <string name="limpia">Tu voz ya está limpia</string>
+    <string name="escuchar">Tocá para escucharla</string>
+    <string name="guardando">Guardando</string>
+    <string name="video_guardado">Tu video ya está guardado</string>
+    <string name="audio_guardado">Tu audio ya está guardado</string>
+    <string name="compartirlo">Tocá para compartirlo</string>
+</resources>

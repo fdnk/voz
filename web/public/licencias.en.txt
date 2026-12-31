@@ -1,0 +1,13 @@
+Voz is free software under the Apache License 2.0. https://github.com/fdnk/voz
+The full texts are in the licencias/ folder, next to this file.
+
+It uses these projects:
+- MossFormer2_SE_48K, from ClearerVoice-Studio (Alibaba / Tongyi Lab). Apache License 2.0. https://github.com/modelscope/ClearerVoice-Studio
+  ONNX conversion: https://huggingface.co/moonbox-dev/MossFormer2_SE_48K-ONNX
+  Modified: some operations were rewritten and the input size was fixed so it runs in the browser. The weights did not change.
+- ONNX Runtime (Microsoft). MIT. https://github.com/microsoft/onnxruntime
+- Mediabunny and its AAC encoder. MPL-2.0. https://github.com/Vanilagy/mediabunny
+- FFmpeg, unmodified, inside Mediabunny's AAC encoder. LGPL 2.1 or later. https://ffmpeg.org
+  Version and steps to rebuild it: https://www.npmjs.com/package/@mediabunny/aac-encoder
+- AndroidX, only in the Android app. Apache License 2.0. https://github.com/androidx/androidx
+- Figtree (typeface). SIL Open Font License 1.1. https://github.com/erikdkennedy/figtree

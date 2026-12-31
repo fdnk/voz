@@ -23,6 +23,10 @@ No van en el código. Salen de la [conversión a ONNX de MossFormer2_SE_48K](htt
 
 Con placa gráfica se usa fp16; en dispositivos sin aceleración, int8. El int8 ya preparado para Android está en la publicación [`modelo-v1`](https://github.com/fdnk/voz/releases/tag/modelo-v1).
 
+## Idiomas
+
+Español si el dispositivo está en español; si no, inglés. `web/src/idioma.js` tiene las traducciones, con el texto en español como clave, y las frases del pie. En el código los textos van dentro de `t("…")`; los fijos de `index.html` se traducen solos, salvo los marcados con `data-fijo`. `node pruebas/idioma.mjs` avisa si falta alguno. Los avisos de Android están en `res/values/` (inglés) y `res/values-es/`. En la web, `?lang=en` o `?lang=es` fuerza un idioma.
+
 ## Orden de los ajustes
 
 Graves → caja → cuerpo → claridad → agudos → volumen parejo → S → pausas → volumen final.

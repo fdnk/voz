@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>document.documentElement.lang = window.VozNativa?.idioma?.() || [new URLSearchParams(location.search).get("lang"), ...navigator.languages].map(l => (l || "").slice(0, 2)).find(l => l === "es" || l === "en") || "en";</script>
 <title>Voz: sacale el ruido a tus videos</title>
 <meta name="description" content="Quita ladridos, motos y ruido de fondo de tus videos. Gratis y sin subir nada.">
 <meta name="theme-color" content="#0f2229">
@@ -14,7 +15,7 @@
 <body data-paso="inicio">
 <header>
   <button id="volver" class="redondo" type="button" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
-  <span class="marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M8 6v12M13 3v18M18 8v8M22 11v2"/></svg>Voz</span>
+  <span class="marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M8 6v12M13 3v18M18 8v8M22 11v2"/></svg><b data-fijo>Voz</b></span>
 </header>
 <main>
   <section id="inicio">
@@ -52,7 +53,18 @@
       </div>
     </div>
   </section>
+  <footer id="firma"><p id="frase" data-fijo></p><button id="abrir-acerca" type="button"><span>Hecho por</span> <b data-fijo>fdnk.dev</b> · <span>Acerca de</span></button></footer>
 </main>
+<dialog id="acerca" aria-label="Acerca de">
+  <button id="cerrar-acerca" class="redondo" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2 class="marca" data-fijo><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M8 6v12M13 3v18M18 8v8M22 11v2"/></svg>Voz</h2>
+  <p id="version" class="nota"></p>
+  <p>Limpia la voz de tus videos sin que salgan de tu dispositivo. Gratis y de código abierto.</p>
+  <a class="enlace" href="https://fdnk.dev/" target="_blank" rel="noopener"><span>Conocé a quién la hizo</span><b data-fijo>fdnk.dev</b></a>
+  <a class="enlace" href="https://github.com/fdnk/voz" target="_blank" rel="noopener"><span>Código fuente</span><b data-fijo>GitHub</b></a>
+  <details><summary>Privacidad</summary><p>Tus videos y audios se procesan en tu dispositivo y no se envían a ningún lado. No hay cuenta, anuncios ni estadísticas de uso.</p><p id="privacidad" data-fijo></p></details>
+  <details id="licencias"><summary>Licencias</summary><div id="textos" data-fijo></div></details>
+</dialog>
 <dialog id="auriculares" aria-labelledby="cascos-titulo" aria-describedby="cascos-texto">
   <svg id="cascos" viewBox="0 0 160 120" aria-hidden="true">
     <g class="ondas"><path d="M56 66v16"/><path d="M68 56v36"/><path d="M80 44v60"/><path d="M92 54v40"/><path d="M104 66v16"/></g>
