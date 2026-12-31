@@ -18,3 +18,4 @@ resultados/
 pruebas/ref.py
 entregas/
 *.apk
+.wrangler/

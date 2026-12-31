@@ -45,4 +45,8 @@ GitHub Actions la compila en cada cambio de `main`, recorre la app en un emulado
 
 ## Publicar la web
 
-`npm run build` deja el sitio en `web/dist/`. Ningún archivo supera los 25 MB, el límite de Cloudflare Pages. `_headers` activa el uso de varios núcleos y, por ahora, pide a los buscadores que no indexen el sitio: hay que sacar esa línea al lanzar.
+La web va en `www.fdnk.dev/voz`, como archivos estáticos de Cloudflare Workers. `web/wrangler.jsonc` define la ruta: Cloudflare atiende sólo `/voz` y el resto del dominio sigue en su servidor.
+
+En `web/`: `npm run build` y después `npx wrangler deploy`, con sesión iniciada en la cuenta dueña del dominio. Antes hay que generar `web/public/modelo/`, que no está en el repositorio (ver `modelos/`).
+
+Ningún archivo puede superar los 25 MB. `_headers` activa el uso de varios núcleos y, por ahora, pide a los buscadores que no indexen el sitio: hay que sacar esa línea al lanzar.

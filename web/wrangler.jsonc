@@ -1,0 +1,12 @@
+{
+  // Publica dist/ en www.fdnk.dev/voz. Cloudflare atiende sólo esa ruta; el resto del dominio sigue en su servidor de siempre.
+  "name": "voz",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "www.fdnk.dev/voz", "zone_name": "fdnk.dev" },
+    { "pattern": "www.fdnk.dev/voz/*", "zone_name": "fdnk.dev" }
+  ],
+  "assets": { "directory": "./dist", "base_path": "/voz" }
+}
