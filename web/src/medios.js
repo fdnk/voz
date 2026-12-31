@@ -3,13 +3,13 @@ import { Input, ALL_FORMATS, BlobSource, AudioBufferSink, EncodedPacketSink, Out
 const SR = 48000;
 export class ErrorMedio extends Error { constructor(motivo) { super(motivo); this.motivo = motivo; } }
 
-export async function leer(archivo, { maxSegundos = 1200 } = {}) {
+export async function leer(archivo, { maxSegundos = 1200, listo = null } = {}) {
   let input = new Input({ source: new BlobSource(archivo), formats: ALL_FORMATS }), video = null, audio = null;
   try { [video, audio] = await Promise.all([input.getPrimaryVideoTrack(), input.getPrimaryAudioTrack()]); } catch { input = null; }
   if (video && !audio) throw new ErrorMedio("sin-audio");
   if (audio && await audio.computeDuration() > maxSegundos) throw new ErrorMedio("largo");
-  let x = null;
-  if (audio && await audio.canDecode()) x = await mono(audio);
+  let x = listo; // audio que ya se había sacado antes
+  if (x) ; else if (audio && await audio.canDecode()) x = await mono(audio);
   else { // formato que mediabunny no abre: lo intenta el navegador
     if (archivo.size > 300e6) throw new ErrorMedio("formato");
     const c = new OfflineAudioContext(1, 1, SR); let b; try { b = await c.decodeAudioData(await archivo.arrayBuffer()); } catch { throw new ErrorMedio("formato"); }
@@ -46,11 +46,11 @@ async function codec(preferido) {
   if (preferido === "aac" && !await canEncodeAudio("aac", o)) { const { registerAacEncoder } = await import("@mediabunny/aac-encoder"); registerAacEncoder(); }
   return { codec: preferido, bitrate: 192000 };
 }
-// `y`: audio terminado, mono 48 kHz. Devuelve { blob, nombre }.
-export async function guardar({ video, nombre, archivo }, y, alAvanzar = () => {}) {
+// `y`: audio terminado, mono 48 kHz. Devuelve { blob, nombre, tipo }. Con `salida(nombre, tipo)` escribe ahí en vez de armar un blob.
+export async function guardar({ video, nombre, archivo }, y, alAvanzar = () => {}, salida = null) {
   let formato = new Mp4OutputFormat({ fastStart: false }), ext = video ? "mp4" : "m4a", tipo = video ? "video/mp4" : "audio/mp4", cual = "aac", vc = null;
   if (video) { vc = await video.getCodec(); if (!vc) throw new ErrorMedio("video"); if (vc === "vp8" || (/webm/.test(archivo.type) && vc !== "avc" && vc !== "hevc")) { formato = new WebMOutputFormat(); ext = "webm"; tipo = "video/webm"; cual = "opus"; } }
-  const D = deposito(), out = new Output({ format: formato, target: new StreamTarget(D.flujo, { chunked: true, chunkSize: 4 * 2 ** 20 }) });
+  const final = `${nombre} - voz limpia.${ext}`, D = salida ? { flujo: await salida(final, tipo) } : deposito(), out = new Output({ format: formato, target: new StreamTarget(D.flujo, { chunked: true, chunkSize: 4 * 2 ** 20 }) });
   const a = new AudioSampleSource(await codec(cual)); let v = null;
   if (video) { v = new EncodedVideoPacketSource(vc); out.addVideoTrack(v, { rotation: await video.getRotation() }); }
   out.addAudioTrack(a); await out.start();
@@ -61,5 +61,5 @@ export async function guardar({ video, nombre, archivo }, y, alAvanzar = () => {
     for (let o = 0; o < y.length; o += SR) { const d = y.subarray(o, o + SR), n = d.length, e = new Float32Array(2 * n); e.set(d); e.set(d, n); const s = new AudioSample({ data: e, format: "f32-planar", numberOfChannels: 2, sampleRate: SR, timestamp: o / SR }); await a.add(s); s.close(); if (!v) alAvanzar(o / y.length); } a.close();
   };
   try { await Promise.all([conVideo(), conAudio()]); await out.finalize(); } catch (e) { await out.cancel().catch(() => {}); throw e; }
-  alAvanzar(1); return { blob: D.blob(tipo), nombre: `${nombre} - voz limpia.${ext}` };
+  alAvanzar(1); return { blob: D.blob?.(tipo), nombre: final, tipo };
 }

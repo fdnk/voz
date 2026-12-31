@@ -12,6 +12,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
             <intent-filter android:label="Limpiar la voz"><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="video/*" /><data android:mimeType="audio/*" /></intent-filter>
         </activity>
+        <service android:name=".Resguardo" android:exported="false" android:foregroundServiceType="dataSync|mediaProcessing" />
         <service android:name=".Servicio" android:exported="false" android:foregroundServiceType="dataSync|mediaProcessing" />
     </application>
 </manifest>

@@ -17,34 +17,41 @@ const apagarMotor = () => { obrero?.terminate(); obrero = null; espera = null; }
 const reloj = s => s < 8 ? "Unos segundos más" : s < 55 ? `Faltan unos ${Math.ceil(s / 5) * 5} segundos` : s < 90 ? "Falta alrededor de un minuto" : `Faltan unos ${Math.round(s / 60)} minutos`;
 const progreso = (que, cuanto, p) => { $("que").textContent = que; $("cuanto").textContent = cuanto; $("avance").style.setProperty("--p", p); };
 
-function limpiarAudio(x, vivo) {
+function limpiarAudio(x, vivo, extra) {
   return new Promise((si, no) => {
     const w = motor(); espera = m => {
       if (!vivo()) return;
       if (m.tipo === "modelo") progreso("Preparando la limpieza", m.p < 1 ? `Descarga única: ${Math.round(m.p * 100)} %` : "", m.p);
       else if (m.tipo === "preparando") { progreso("Limpiando tu voz", "Empezando", 0); avisarAuriculares(); }
       else if (m.tipo === "avance") {
-        progreso("Limpiando tu voz", reloj(m.faltan ?? m.seg / m.p * (1 - m.p)), m.p);
+        progreso("Limpiando tu voz", m.faltan < 0 ? "Empezando" : reloj(m.faltan ?? m.seg / m.p * (1 - m.p)), m.p);
         const w = x.length / N, a = Math.floor(m.en / w), z = Math.min(N, Math.ceil((m.en + (m.largo ?? m.trozo.length)) / w)), q = m.picos || picos(m.trozo, Math.max(1, z - a)); for (let i = a; i < z; i++) pVoz[i] = Math.max(pVoz[i], q[i - a] * escala); pintar();
       } else if (m.tipo === "hecho") { console.info("Limpieza:", m.info); si(m.audio); } else if (m.tipo === "error") { console.error(m.mensaje); apagarMotor(); no(new ErrorMedio(m.mensaje.startsWith("descarga") ? "descarga" : "motor")); }
-    }; w.postMessage({ tipo: "limpiar", audio: x });
+    }; w.postMessage({ tipo: "limpiar", audio: x, ...extra });
   });
 }
 let escala = 1;
-async function abrir(archivo) {
-  if (!archivo) return; const yo = ++trabajo, vivo = () => yo === trabajo; son.parar(); son.despertar().catch(() => {}); motor().postMessage({ tipo: "abrir" }); $("error").hidden = true; limpiarResultado();
+async function abrir(archivo, p) {
+  if (!archivo) return; if (nativo && !p) { const q = nativo.proyecto(); if (q && q.nombre === archivo.name && q.tam === archivo.size) p = q; } // es el mismo video: no se limpia de nuevo
+  const yo = ++trabajo, vivo = () => yo === trabajo; son.parar(); son.despertar().catch(() => {}); motor().postMessage({ tipo: "abrir" }); $("error").hidden = true; limpiarResultado();
   paso("proceso"); progreso("Leyendo el video", "", 0); pRuido = new Float32Array(N); pVoz = new Float32Array(N); URL.revokeObjectURL($("video").src); $("video").src = URL.createObjectURL(archivo); if (nativo) $("video").addEventListener("loadedmetadata", e => { e.target.currentTime = 0.01; }, { once: true }); B.classList.toggle("solo-audio", !archivo.type.startsWith("video")); pintar();
   try {
     candado = await navigator.wakeLock?.request("screen").catch(() => null);
-    const m = await leer(archivo); if (!vivo()) return; medio = m; B.classList.toggle("solo-audio", !m.video); if (Voz.lufs(m.audio) < -60) throw new ErrorMedio("sin-voz");
+    if (p) console.info("Retoma:", p.limpio ? "voz ya limpia" : "limpieza a medias"); const m = await leer(archivo, { listo: p ? await nativo.traer("entrada.f32") : null }); if (!vivo()) return; medio = m; B.classList.toggle("solo-audio", !m.video); if (Voz.lufs(m.audio) < -60) throw new ErrorMedio("sin-voz");
     pRuido = picos(m.audio, N); escala = .95 / Math.max(...pRuido, 1e-4); pRuido = pRuido.map(v => v * escala); pintar(); progreso("Preparando la limpieza", "", 0);
-    const y = await limpiarAudio(m.audio, vivo); if (!vivo()) return; if (Voz.lufs(y) < -50) throw new ErrorMedio("sin-voz");
-    const A = son.cargar(m.audio, y); pVoz = picos(y, N).map(v => v * escala); m.audio = null; armar(A); paso("listo"); pintar(); $("play").focus({ preventScroll: true });
+    const y = p?.limpio ? await nativo.traer("limpio.f32") : await limpiarAudio(m.audio, vivo, { seguir: !!p, ficha: { nombre: archivo.name, tipo: archivo.type, tam: archivo.size, E: p?.E } }); if (!vivo()) return; if (Voz.lufs(y) < -50) throw new ErrorMedio("sin-voz");
+    const A = son.cargar(m.audio, y); pVoz = picos(y, N).map(v => v * escala); m.audio = null; armar(A); if (p?.E) { for (const k of IDS) if (p.E[k]) son.E[k] = p.E[k]; son.aplicar(); refrescar(); } if (p?.guardado) mostrarGuardado(p.guardado, p.tipoGuardado); anotar(); paso("listo"); pintar(); $("play").focus({ preventScroll: true });
     if (cascos.open && !cascos.classList.contains("puestos")) $("cascos-texto").textContent = "Tu voz ya está limpia. Ponételos para notar qué cambió y elegir bien los ajustes.";
-  } catch (e) { if (!vivo()) return; if (!(e instanceof ErrorMedio)) console.error(e); inicio(ERRORES[e.motivo] || ERRORES.formato); } finally { if (vivo()) { candado?.release().catch(() => {}); candado = null; } }
+    if (p?.guardando === 1) $("guardar").onclick(null, 2); // Android cerró la app mientras guardaba
+  } catch (e) { if (!vivo()) return; if (!(e instanceof ErrorMedio)) console.error(e); inicio(ERRORES[e.motivo] || ERRORES.formato, e.motivo === "motor"); } finally { if (vivo()) { candado?.release().catch(() => {}); candado = null; } }
 }
 function paso(p) { B.dataset.paso = p; $("inicio").hidden = p !== "inicio"; $("editor").hidden = p === "inicio"; scrollTo(0, 0); }
-function inicio(error) { trabajo++; cascos.close(); son.parar(); if (B.dataset.paso === "proceso") apagarMotor(); $("archivo").value = ""; $("error").hidden = !error; $("error").textContent = error || ""; paso("inicio"); B.classList.remove("suena"); muestra(); }
+// Volver al inicio descarta lo anotado, salvo que se pida conservarlo.
+function inicio(error, conservar) { trabajo++; cascos.close(); son.parar(); if (B.dataset.paso === "proceso") apagarMotor(); clearTimeout(porAnotar); if (nativo && !conservar) nativo.olvidar(); $("archivo").value = ""; $("error").hidden = !error; $("error").textContent = error || ""; paso("inicio"); B.classList.remove("suena"); muestra(); }
+
+/* ---------- lo que se recuerda si Android cierra la app ---------- */
+let porAnotar = 0;
+function anotar(extra) { clearTimeout(porAnotar); porAnotar = 0; if (!nativo || !medio) return; const a = medio.archivo; nativo.anotar({ nombre: a.name, tipo: a.type, tam: a.size, E: son.E, guardado: resultado?.uri, tipoGuardado: resultado?.tipo, ...extra }); }
 
 /* ---------- aviso de auriculares ---------- */
 // La app de Android sabe si hay auriculares puestos. El navegador no lo dice: ahí se avisa una sola vez.
@@ -78,7 +85,7 @@ function elegir(k) {
 }
 const sonando = (u, i) => son.suena && !!u.M && !!son.tramo && son.tramo === u.M[i];
 function probar(k, i) { const u = ui[k]; if (!u.M?.length) { if (!son.suena) tocar(); return; } u.n = i; tocar(undefined, u.M[i]); }
-function cambio() { son.original = false; son.sin = null; son.aplicar(); limpiarResultado(); refrescar(); }
+function cambio() { son.original = false; son.sin = null; son.aplicar(); limpiarResultado(); refrescar(); clearTimeout(porAnotar); porAnotar = setTimeout(anotar, 400); }
 function refrescar() {
   for (const k in ui) { const u = ui[k], e = son.E[k], v = Math.round(e.v / u.max * 100); u.chk.checked = e.on; u.caja.hidden = !e.on; u.sl.value = v; u.sl.style.setProperty("--v", v + "%"); u.previa.hidden = !e.on || activa !== k; u.sin.setAttribute("aria-pressed", son.sin === k); }
   const todo = sug.length && sug.every(d => son.E[d.id].on); $("todas").textContent = todo ? "Quitar todas" : "Activar todas"; $("original").setAttribute("aria-pressed", son.original); $("cartel").hidden = !son.original; pintar();
@@ -104,17 +111,19 @@ $("todas").onclick = () => { const on = !sug.every(d => son.E[d.id].on); for (co
 $("anterior").onclick = () => { son.E = { ...son.neutro(), ...JSON.parse(localStorage.ajustes) }; cambio(); if (!son.suena) tocar(); };
 
 /* ---------- guardar ---------- */
-function limpiarResultado() { if (resultado) URL.revokeObjectURL(resultado.url); resultado = null; $("listo").hidden = true; $("guardar").hidden = false; $("nota-pie").textContent = ""; }
-$("guardar").onclick = async () => {
+function mostrarGuardado(uri, tipo) { resultado = { uri, tipo }; $("compartir").hidden = false; $("compartir").onclick = () => nativo.compartir(uri, tipo); $("bajar").hidden = true; $("guardar").hidden = true; $("listo").hidden = false; $("nota-pie").textContent = medio.video ? "Listo, está en tu galería." : "Listo, está en tu música."; }
+function limpiarResultado() { if (resultado?.url) URL.revokeObjectURL(resultado.url); resultado = null; $("listo").hidden = true; $("guardar").hidden = false; $("nota-pie").textContent = ""; }
+$("guardar").onclick = async (_, veces = 1) => {
   const b = $("guardar"), s = b.querySelector("span"), antes = s.textContent, av = p => b.style.setProperty("--p", p), yo = trabajo; b.disabled = true; $("panel").inert = true; s.textContent = "Guardando"; $("nota-pie").textContent = "";
   if (son.suena) pausar(); son.sin = null; refrescar();
   try {
+    if (nativo) { anotar({ guardando: veces }); nativo.resguardar(true); }
     if (IDS.some(k => son.E[k].on)) localStorage.ajustes = JSON.stringify(son.E);
-    const y = await son.final(), g = nativo ? .6 : .9; av(.1); const r = await guardar(medio, y, p => av(.1 + g * p)); if (yo !== trabajo) return;
-    if (nativo) { const uri = await nativo.guardar(r, p => av(.7 + .3 * p)); resultado = r; $("compartir").hidden = false; $("compartir").onclick = () => nativo.compartir(uri, r.blob.type); $("bajar").hidden = true; b.hidden = true; $("listo").hidden = false; $("nota-pie").textContent = medio.video ? "Listo, está en tu galería." : "Listo, está en tu música."; return; } r.url = URL.createObjectURL(r.blob); resultado = r; const f = new File([r.blob], r.nombre, { type: r.blob.type }), puede = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [f] });
+    const y = await son.final(), r = (av(.1), await guardar(medio, y, p => av(.1 + .9 * p), nativo?.salida)); if (yo !== trabajo) return;
+    if (nativo) { mostrarGuardado(nativo.cerrar(), r.tipo); anotar(); nativo.avisarGuardado(!!medio.video); console.info("Guardado:", r.nombre); return; } r.url = URL.createObjectURL(r.blob); resultado = r; const f = new File([r.blob], r.nombre, { type: r.blob.type }), puede = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [f] });
     const a = $("bajar"); a.href = r.url; a.download = r.nombre; $("compartir").hidden = !puede; $("compartir").onclick = () => navigator.share({ files: [f] }).catch(e => { if (e.name !== "AbortError") a.click(); }); b.hidden = true; $("listo").hidden = false; a.textContent = puede ? "Descargar" : "Descargar de nuevo"; if (!puede) a.click();
     $("nota-pie").textContent = puede ? "Listo. El volumen ya quedó justo para redes." : "Listo, está en tus descargas.";
-  } catch (e) { console.error(e); $("nota-pie").textContent = "No pude guardar el archivo. Fijate si tenés espacio libre y probá de nuevo."; } finally { b.disabled = false; $("panel").inert = false; s.textContent = antes; av(0); }
+  } catch (e) { console.error(e); if (yo !== trabajo) return; if (nativo) { nativo.soltar(); anotar(); } $("nota-pie").textContent = "No pude guardar el archivo. Fijate si tenés espacio libre y probá de nuevo."; } finally { nativo?.resguardar(false); b.disabled = false; $("panel").inert = false; s.textContent = antes; av(0); }
 };
 
 /* ---------- entrada ---------- */
@@ -137,7 +146,11 @@ if (import.meta.env.DEV) window.__voz = { son, medio: () => medio, resultado: ()
 
 /* ---------- app de Android ---------- */
 if (nativo) {
-  const recibir = window.__compartido = async () => { try { const f = await nativo.compartido(); if (!f) return; if (B.dataset.paso !== "inicio") inicio(); abrir(f); } catch (e) { console.error(e); inicio(ERRORES.formato); } }; recibir();
-  window.__oculta = () => { if (son.suena) pausar(); };
+  const recibir = window.__compartido = async () => { try { const f = await nativo.compartido(); if (!f) return false; if (B.dataset.paso !== "inicio") inicio("", true); abrir(f); return true; } catch (e) { console.error(e); inicio(ERRORES.formato, true); return true; } };
+  (async () => {
+    if (await recibir()) return; const p = nativo.proyecto(); if (!p || (p.guardado && !nativo.repetida())) return;
+    if (p.perdido) return inicio("Volvé a elegir el video. Lo que ya se limpió está guardado.", true); try { abrir(await nativo.original(p), p); } catch (e) { console.error(e); inicio(ERRORES.formato, true); }
+  })();
+  window.__oculta = () => { if (son.suena) pausar(); if (porAnotar) anotar(); };
   let aviso = 0; window.__atras = () => { if (cascos.open) { cascos.close(); return true; } if (B.dataset.paso === "inicio") return false; if (!resultado && Date.now() - aviso > 3000) { aviso = Date.now(); nativo.decir(B.dataset.paso === "proceso" ? "Tocá otra vez para cancelar" : "Tocá otra vez para salir sin guardar"); } else inicio(); return true; };
 }
