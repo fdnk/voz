@@ -28,7 +28,7 @@ public class RecorridoTest {
         try (InputStream i = in.getContext().getAssets().open("prueba.mp4"); OutputStream o = r.openOutputStream(u)) { byte[] b = new byte[65536]; for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n); }
         a = (MainActivity) in.startActivitySync(new Intent(Intent.ACTION_SEND).setClass(app, MainActivity.class).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         esperar("!!window.__atras", 60); esperar("document.body.dataset.paso!=='inicio'", 60); SystemClock.sleep(6000); foto("1-limpiando");
-        esperar("document.body.dataset.paso==='listo'", 600); foto("2-listo");
+        esperar("document.body.dataset.paso==='listo'", 600); SystemClock.sleep(1500); foto("2-listo");
         js("document.getElementById('mas').open=true;[...document.querySelectorAll('.fila')].find(e=>e.textContent.includes('las S')).querySelector('[type=checkbox]').click()"); esperar("document.body.classList.contains('suena')", 20); js("document.querySelector('.previa:not([hidden])').scrollIntoView({block:'center'})"); foto("3-ajuste");
         js("document.getElementById('guardar').click()"); esperar("document.getElementById('nota-pie').textContent.includes('galer')", 180); foto("4-guardado");
         try (Cursor c = r.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.SIZE}, MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?", new String[]{"prueba - voz limpia%"}, null)) {

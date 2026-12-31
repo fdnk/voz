@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.*;
@@ -44,6 +45,7 @@ public final class MainActivity extends ComponentActivity implements Servicio.Es
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { Log.e("Voz", "la interfaz se cerró"); Servicio.cancelar(); marco.removeView(v); v.destroy(); armar(); return true; }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> c, FileChooserParams p) { if (espera != null) espera.onReceiveValue(null); espera = c; try { elegir.launch(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"video/*", "audio/*"})); } catch (ActivityNotFoundException e) { espera = null; return false; } return true; }
             @Override public boolean onConsoleMessage(ConsoleMessage m) { Log.println(m.messageLevel() == ConsoleMessage.MessageLevel.ERROR ? Log.ERROR : Log.INFO, "Voz", m.message()); return true; }
         });

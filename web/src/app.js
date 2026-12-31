@@ -33,7 +33,7 @@ function limpiarAudio(x, vivo) {
 let escala = 1;
 async function abrir(archivo) {
   if (!archivo) return; const yo = ++trabajo, vivo = () => yo === trabajo; son.parar(); son.despertar().catch(() => {}); motor().postMessage({ tipo: "abrir" }); $("error").hidden = true; limpiarResultado();
-  paso("proceso"); progreso("Leyendo el video", "", 0); pRuido = new Float32Array(N); pVoz = new Float32Array(N); URL.revokeObjectURL($("video").src); $("video").src = URL.createObjectURL(archivo); B.classList.toggle("solo-audio", !archivo.type.startsWith("video")); pintar();
+  paso("proceso"); progreso("Leyendo el video", "", 0); pRuido = new Float32Array(N); pVoz = new Float32Array(N); URL.revokeObjectURL($("video").src); $("video").src = URL.createObjectURL(archivo); if (nativo) $("video").addEventListener("loadedmetadata", e => { e.target.currentTime = 0.01; }, { once: true }); B.classList.toggle("solo-audio", !archivo.type.startsWith("video")); pintar();
   try {
     candado = await navigator.wakeLock?.request("screen").catch(() => null);
     const m = await leer(archivo); if (!vivo()) return; medio = m; B.classList.toggle("solo-audio", !m.video); if (Voz.lufs(m.audio) < -60) throw new ErrorMedio("sin-voz");
