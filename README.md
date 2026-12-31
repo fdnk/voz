@@ -1,6 +1,6 @@
 # Voz
 
-Limpia la voz de tus videos en el propio teléfono o computadora. Saca el ruido de fondo, te dice qué más se puede mejorar y guarda el video listo para subir.
+Limpia la voz de tus videos y audios en el propio teléfono o computadora. Saca el ruido de fondo, te dice qué más se puede mejorar y lo guarda listo para subir.
 
 *Free, on-device voice cleanup for videos. Android app and web app, powered by MossFormer2. The interface is in Spanish.*
 
@@ -12,6 +12,7 @@ Limpia la voz de tus videos en el propio teléfono o computadora. Saca el ruido 
 - **Privada:** el video nunca sale de tu dispositivo. La app de Android ni siquiera pide permiso de internet.
 - **Simple:** elegís un video, esperás y escuchás la diferencia con el original.
 - **Sugiere, vos decidís:** detecta voz finita, eses fuertes, sonido a caja o volumen desparejo. Cada mejora se prende, se gradúa y se escucha en el momento.
+- **Historial:** en Android, lo que limpiaste queda en la pantalla principal para retocarlo o compartirlo sin esperar de nuevo.
 - **Gratis**, sin cuenta y sin marca de agua.
 
 ## Estado
