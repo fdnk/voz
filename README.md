@@ -17,7 +17,7 @@ Limpia la voz de tus videos y audios en el propio teléfono o computadora. Saca 
 
 ## Estado
 
-En desarrollo. **[Bajar la versión de prueba para Android](https://github.com/fdnk/voz/releases/tag/v0.1.8-prueba)** (115 MB, Android 10 o posterior, 64 bits). La versión web todavía no está publicada.
+En desarrollo. **[Bajar la versión de prueba para Android](https://github.com/fdnk/voz/releases/tag/v0.1.14-prueba)** (115 MB, Android 10 o posterior, 64 bits). La versión web todavía no está publicada.
 
 - **Web:** funciona en la PC. Falta probarla en iPhone.
 - **Android:** probada en un teléfono real: un video de 5 minutos tardó unos 10 en limpiarse. Falta probarla en más modelos.
