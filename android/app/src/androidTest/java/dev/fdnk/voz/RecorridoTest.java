@@ -21,12 +21,15 @@ public class RecorridoTest {
     private final Instrumentation in = InstrumentationRegistry.getInstrumentation(); private final Context app = in.getTargetContext(); private MainActivity a;
     private String js(String c) throws Exception { CompletableFuture<String> f = new CompletableFuture<>(); in.runOnMainSync(() -> a.web.evaluateJavascript(c, f::complete)); return f.get(60, TimeUnit.SECONDS); }
     private void esperar(String c, int seg) throws Exception { long fin = SystemClock.elapsedRealtime() + seg * 1000L; while (!"true".equals(js(c))) { if (SystemClock.elapsedRealtime() > fin) { foto("falla"); fail("no llegó: " + c + " | " + js("document.body.dataset.paso+' | '+document.getElementById('que').textContent+' | '+document.getElementById('error').textContent+' | '+document.getElementById('nota-pie').textContent")); } SystemClock.sleep(300); } }
-    private void foto(String n) throws Exception { SystemClock.sleep(700); Bitmap b = in.getUiAutomation().takeScreenshot(); if (b == null) return; try (OutputStream o = new FileOutputStream(new File(app.getCacheDir(), n + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
+    private void orden(String c) throws Exception { try (InputStream s = new FileInputStream(in.getUiAutomation().executeShellCommand(c).getFileDescriptor())) { while (s.read() >= 0) { } } }
+    /** En el emulador el inicio de Android se cuelga y su cartel tapa la app: al cerrarlo, se va. */
+    private void despejar() throws Exception { orden("am force-stop com.google.android.apps.nexuslauncher"); SystemClock.sleep(700); }
+    private void foto(String n) throws Exception { despejar(); Bitmap b = in.getUiAutomation().takeScreenshot(); if (b == null) return; try (OutputStream o = new FileOutputStream(new File(app.getCacheDir(), n + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
 
     /** Desliza con el dedo un elemento del historial, en coordenadas reales de la pantalla. */
     private void deslizar(String sel) throws Exception {
         String[] p = js("(r=>[r.left+r.width*.85,r.left+r.width*.15,r.top+r.height/2].map(v=>Math.round(v*devicePixelRatio)).join())(document.querySelector('" + sel + "').getBoundingClientRect())").replace("\"", "").split(","); int[] o = new int[2]; in.runOnMainSync(() -> a.web.getLocationOnScreen(o)); int y = o[1] + Integer.parseInt(p[2]);
-        try (InputStream s = new FileInputStream(in.getUiAutomation().executeShellCommand("input swipe " + (o[0] + Integer.parseInt(p[0])) + " " + y + " " + (o[0] + Integer.parseInt(p[1])) + " " + y + " 400").getFileDescriptor())) { while (s.read() >= 0) { } }
+        orden("input swipe " + (o[0] + Integer.parseInt(p[0])) + " " + y + " " + (o[0] + Integer.parseInt(p[1])) + " " + y + " 400");
     }
 
     private Uri aGaleria(ContentResolver r, String n) throws Exception {
@@ -61,6 +64,6 @@ public class RecorridoTest {
         try (Cursor c = r.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, new String[]{MediaStore.MediaColumns.SIZE}, MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?", new String[]{"nota - voz limpia%"}, null)) { assertTrue("el audio no está guardado", c != null && c.moveToFirst() && c.getLong(0) > 20000); }
 
         // Deslizar borra sólo ese
-        js("document.getElementById('volver').click()"); esperar("document.querySelectorAll('#lista li').length===2", 10); js("document.getElementById('historial').open=true;document.getElementById('historial').scrollIntoView()"); SystemClock.sleep(500); deslizar(".abre"); foto("9-deslizar"); esperar("!!document.querySelector('.deshacer')", 3); esperar("document.querySelectorAll('#lista li').length===1", 10); assertTrue("borró el que no era", js("document.getElementById('lista').innerText").contains("prueba"));
+        js("document.getElementById('volver').click()"); esperar("document.querySelectorAll('#lista li').length===2", 10); js("document.getElementById('historial').open=true;document.getElementById('historial').scrollIntoView()"); despejar(); deslizar(".abre"); foto("9-deslizar"); esperar("!!document.querySelector('.deshacer')", 3); esperar("document.querySelectorAll('#lista li').length===1", 10); assertTrue("borró el que no era", js("document.getElementById('lista').innerText").contains("prueba"));
     }
 }
