@@ -23,6 +23,12 @@ public class RecorridoTest {
     private void esperar(String c, int seg) throws Exception { long fin = SystemClock.elapsedRealtime() + seg * 1000L; while (!"true".equals(js(c))) { if (SystemClock.elapsedRealtime() > fin) { foto("falla"); fail("no llegó: " + c + " | " + js("document.body.dataset.paso+' | '+document.getElementById('que').textContent+' | '+document.getElementById('error').textContent+' | '+document.getElementById('nota-pie').textContent")); } SystemClock.sleep(300); } }
     private void foto(String n) throws Exception { SystemClock.sleep(700); Bitmap b = in.getUiAutomation().takeScreenshot(); if (b == null) return; try (OutputStream o = new FileOutputStream(new File(app.getCacheDir(), n + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
 
+    /** Desliza con el dedo un elemento del historial, en coordenadas reales de la pantalla. */
+    private void deslizar(String sel) throws Exception {
+        String[] p = js("(r=>[r.left+r.width*.85,r.left+r.width*.15,r.top+r.height/2].map(v=>Math.round(v*devicePixelRatio)).join())(document.querySelector('" + sel + "').getBoundingClientRect())").replace("\"", "").split(","); int[] o = new int[2]; in.runOnMainSync(() -> a.web.getLocationOnScreen(o)); int y = o[1] + Integer.parseInt(p[2]);
+        try (InputStream s = new FileInputStream(in.getUiAutomation().executeShellCommand("input swipe " + (o[0] + Integer.parseInt(p[0])) + " " + y + " " + (o[0] + Integer.parseInt(p[1])) + " " + y + " 400").getFileDescriptor())) { while (s.read() >= 0) { } }
+    }
+
     private Uri aGaleria(ContentResolver r, String n) throws Exception {
         ContentValues v = new ContentValues(); v.put(MediaStore.MediaColumns.DISPLAY_NAME, n); v.put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4"); Uri u = r.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
         try (InputStream i = in.getContext().getAssets().open(n); OutputStream o = r.openOutputStream(u)) { byte[] b = new byte[65536]; for (int k; (k = i.read(b)) > 0; ) o.write(b, 0, k); } return u;
@@ -42,5 +48,19 @@ public class RecorridoTest {
             assertTrue("no está en la galería", c != null && c.moveToFirst()); assertTrue("vacío", c.getLong(1) > 50000); Uri s = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(0));
             try (InputStream i = r.openInputStream(s); OutputStream o = new FileOutputStream(new File(app.getCacheDir(), "salida.mp4"))) { byte[] b = new byte[65536]; for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n); }
         }
+        // Historial: la flechita vuelve al inicio, el video queda en la lista con su imagen y se abre sin limpiar de nuevo.
+        js("document.getElementById('volver').click()"); esperar("document.body.dataset.paso==='inicio'&&document.querySelectorAll('#lista li').length===1", 10); js("document.getElementById('historial').open=true"); esperar("document.querySelector('.mini img')?.naturalWidth>0", 10); foto("7-historial");
+        js("document.querySelector('.abre').click()"); esperar("document.body.dataset.paso==='listo'&&!document.getElementById('listo').hidden", 15); assertEquals("se perdió el ajuste", "true", js("[...document.querySelectorAll('.fila')].find(e=>e.textContent.includes('las S')).querySelector('[type=checkbox]').checked")); js("document.getElementById('volver').click()"); esperar("document.body.dataset.paso==='inicio'", 10);
+
+        // Un audio, como los de WhatsApp
+        ContentValues v = new ContentValues(); v.put(MediaStore.MediaColumns.DISPLAY_NAME, "nota.ogg"); v.put(MediaStore.MediaColumns.MIME_TYPE, "audio/ogg"); Uri n = r.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, v);
+        try (InputStream i = in.getContext().getAssets().open("nota.ogg"); OutputStream o = r.openOutputStream(n)) { byte[] b = new byte[65536]; for (int k; (k = i.read(b)) > 0; ) o.write(b, 0, k); }
+        app.startActivity(new Intent(Intent.ACTION_SEND).setClass(app, MainActivity.class).setType("audio/ogg").putExtra(Intent.EXTRA_STREAM, n).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        esperar("document.body.dataset.paso==='proceso'", 20); esperar("document.body.dataset.paso==='listo'", 300); js("document.getElementById('auriculares').close()"); foto("8-audio");
+        js("document.getElementById('guardar').click()"); esperar("document.getElementById('nota-pie').textContent.includes('música')", 120);
+        try (Cursor c = r.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, new String[]{MediaStore.MediaColumns.SIZE}, MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?", new String[]{"nota - voz limpia%"}, null)) { assertTrue("el audio no está guardado", c != null && c.moveToFirst() && c.getLong(0) > 20000); }
+
+        // Deslizar borra sólo ese
+        js("document.getElementById('volver').click()"); esperar("document.querySelectorAll('#lista li').length===2", 10); js("document.getElementById('historial').open=true;document.getElementById('historial').scrollIntoView()"); SystemClock.sleep(500); deslizar(".abre"); foto("9-deslizar"); esperar("!!document.querySelector('.deshacer')", 3); esperar("document.querySelectorAll('#lista li').length===1", 10); assertTrue("borró el que no era", js("document.getElementById('lista').innerText").contains("prueba"));
     }
 }

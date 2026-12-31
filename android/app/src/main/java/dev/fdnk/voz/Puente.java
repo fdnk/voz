@@ -19,7 +19,7 @@ final class Puente {
     Puente(MainActivity a) { this.a = a; notas = a.getSharedPreferences("guardado", 0); String u = notas.getString("pendiente", null); if (u != null) { borrar(Uri.parse(u)); notas.edit().remove("pendiente").apply(); } }
     private void borrar(Uri u) { try { a.getContentResolver().delete(u, null, null); } catch (RuntimeException ignorada) { } }
 
-    @JavascriptInterface public synchronized void abrirAudio() throws IOException { soltar(); Proyecto.olvidar(a); File f = new File(Proyecto.carpeta(a), "entrada.f32"); /* archivo nuevo: una limpieza cancelada puede seguir leyendo el anterior */ sale = new FileOutputStream(f); }
+    @JavascriptInterface public synchronized void abrirAudio() throws IOException { soltar(); Proyecto.nuevo(a); File f = new File(Proyecto.carpeta(a), "entrada.f32"); /* archivo nuevo: una limpieza cancelada puede seguir leyendo el anterior */ sale = new FileOutputStream(f); }
     @JavascriptInterface public synchronized void abrirSalida(String nombre, String tipo) throws IOException {
         soltar(); boolean video = tipo.startsWith("video/"); ContentValues v = new ContentValues(); v.put(MediaStore.MediaColumns.DISPLAY_NAME, nombre); v.put(MediaStore.MediaColumns.MIME_TYPE, tipo); v.put(MediaStore.MediaColumns.RELATIVE_PATH, (video ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_MUSIC) + "/Voz"); v.put(MediaStore.MediaColumns.IS_PENDING, 1);
         destino = a.getContentResolver().insert(video ? MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) : MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v); if (destino == null) throw new IOException("galería"); notas.edit().putString("pendiente", destino.toString()).commit(); fd = a.getContentResolver().openFileDescriptor(destino, "rw"); canal = new FileOutputStream(fd.getFileDescriptor()).getChannel();
@@ -36,10 +36,15 @@ final class Puente {
     @JavascriptInterface public void resguardar(boolean si) { if (si) Resguardo.empezar(a); else Resguardo.terminar(a); }
     @JavascriptInterface public void avisarGuardado(boolean video) { if (!a.visible()) a.getSystemService(android.app.NotificationManager.class).notify(2, Servicio.aviso(a, video ? "Tu video ya está guardado" : "Tu audio ya está guardado", 100, false, "Tocá para compartirlo")); }
 
-    @JavascriptInterface public void anotar(String json) { Proyecto.anotar(a, json, a.abierto); }
-    @JavascriptInterface public String proyecto() { org.json.JSONObject o = Proyecto.leer(a); return o == null ? "" : o.toString(); }
+    @JavascriptInterface public void anotar(String json) { a.atendido = true; Proyecto.anotar(a, json, a.abierto); }
+    @JavascriptInterface public String proyecto() { return texto(Proyecto.leer(a)); }
+    @JavascriptInterface public String buscar(String nombre, double tam) { return texto(Proyecto.buscar(a, nombre, (long) tam)); }
+    @JavascriptInterface public String abrirProyecto(String id) { return texto(Proyecto.abrir(a, id)); }
+    @JavascriptInterface public String historial() { return Proyecto.historial(a).toString(); }
+    @JavascriptInterface public void quitar(String id) { Proyecto.quitar(a, id); }
+    private static String texto(org.json.JSONObject o) { return o == null ? "" : o.toString(); }
     @JavascriptInterface public void usarProyecto(String uri) { a.abierto = Uri.parse(uri); }
-    @JavascriptInterface public void olvidar() { Proyecto.olvidar(a); }
+    @JavascriptInterface public void dejar() { a.atendido = true; Proyecto.dejar(a); }
     @JavascriptInterface public boolean repetida() { return a.repetida; }
 
     @JavascriptInterface public void limpiar() { Servicio.iniciar(a); }

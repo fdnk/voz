@@ -13,16 +13,17 @@
 </head>
 <body data-paso="inicio">
 <header>
+  <button id="volver" class="redondo" type="button" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
   <span class="marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M8 6v12M13 3v18M18 8v8M22 11v2"/></svg>Voz</span>
-  <button id="otro" class="plano" type="button">Otro video</button>
 </header>
 <main>
   <section id="inicio">
     <h1>Que se escuche<br>solo tu voz.</h1>
     <canvas id="muestra" aria-hidden="true"></canvas>
-    <label class="cta" id="elegir"><input id="archivo" type="file" accept="video/*,audio/*,.mkv,.mov,.m4a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Elegir video</label>
-    <p class="nota">Gratis. Tu video no se sube a ningún lado.</p>
+    <label class="cta" id="elegir"><input id="archivo" type="file" accept="video/*,audio/*,.mkv,.mov,.m4a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Elegir video o audio</label>
+    <p class="nota">Gratis. Nada se sube a internet.</p>
     <p id="error" class="error" role="alert" hidden></p>
+    <details id="historial" hidden><summary>Historial</summary><ul id="lista"></ul><p class="nota">Deslizá uno para borrarlo. Lo que guardaste sigue en tu galería.</p><button id="vaciar" type="button"></button></details>
   </section>
 
   <section id="editor" hidden>
@@ -42,7 +43,7 @@
         <div class="titulo"><h2 id="resumen"></h2><button id="todas" class="plano" type="button">Activar todas</button></div>
         <p id="aviso" class="aviso" hidden></p>
         <div id="sugeridos"></div>
-        <details id="mas"><summary>Más ajustes</summary><div id="resto"></div><button id="anterior" class="plano" type="button" hidden>Usar los del video anterior</button></details>
+        <details id="mas"><summary>Más ajustes</summary><div id="resto"></div><button id="anterior" class="plano" type="button" hidden>Usar los de la última vez</button></details>
       </div>
       <div id="pie">
         <button id="guardar" class="cta" type="button"><i></i><span>Guardar video</span></button>
