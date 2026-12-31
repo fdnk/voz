@@ -19,8 +19,6 @@ jobs:
         run: cd web && npm ci && npx vite build && rm -rf dist/modelo dist/sw.js dist/_headers && mkdir -p ../android/app/src/main/assets && cp -r dist ../android/app/src/main/assets/www
       - name: Modelo
         run: gh release download modelo-v1 -p int8-web.onnx -O android/app/src/main/assets/modelo.onnx && sha256sum -c modelos/int8-web.sha256
-      - name: El motor da lo mismo que el de la web
-        run: mkdir -p /tmp/co && node pruebas/cotejo.mjs /tmp/co && P=android/app/src && javac -d /tmp/co $P/main/java/dev/fdnk/voz/{Senal,Limpiar}.java $P/test/java/dev/fdnk/voz/Cotejo.java && java -cp /tmp/co dev.fdnk.voz.Cotejo /tmp/co/x.f32 /tmp/co/web.f32
       - name: Video de prueba (voz sintética con ruido)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
@@ -31,13 +29,41 @@ jobs:
         run: cd android && gradle --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest && ls -la app/build/outputs/apk/*
       - uses: actions/upload-artifact@v7
         with: { name: voz-apk, path: android/app/build/outputs/apk/release/app-arm64-v8a-release.apk }
+      - uses: actions/upload-artifact@v7
+        with: { name: apk-prueba, retention-days: 3, path: "android/app/build/outputs/apk/**/debug/*.apk" }
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: cd web && npm ci
+      - name: El motor da lo mismo que el de la web
+        run: mkdir -p /tmp/co && node pruebas/cotejo.mjs /tmp/co && P=android/app/src && javac -d /tmp/co $P/main/java/dev/fdnk/voz/{Senal,Limpiar}.java $P/test/java/dev/fdnk/voz/Cotejo.java && java -cp /tmp/co dev.fdnk.voz.Cotejo /tmp/co/x.f32 /tmp/co/web.f32
+  recorrido:
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: actions/download-artifact@v8
+        with: { name: apk-prueba, path: android/app/build/outputs/apk }
       - name: Aceleración del emulador
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Recorrer la app
         uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 35, target: google_apis, arch: x86_64, profile: pixel_6, ram-size: 4096M, heap-size: 512M, disable-animations: true, script: bash pruebas/emulador.sh }
+        with: { api-level: 35, target: google_apis, arch: x86_64, disk-size: 4096M, emulator-boot-timeout: 300, profile: pixel_6, ram-size: 4096M, heap-size: 512M, disable-animations: true, script: bash pruebas/emulador.sh }
+      - name: Modelo y motor web para comparar
+        run: (cd web && npm ci) & mkdir -p modelo && gh release download modelo-v1 -p int8-web.onnx -O modelo/m.onnx && wait
       - name: Lo limpiado en Android coincide con la web
-        run: node pruebas/parecido.mjs resultados android/app/src/main/assets/modelo.onnx && ffprobe -v error -show_entries stream=codec_name,width,height,channels,duration -of compact resultados/salida.mp4
+        run: node pruebas/parecido.mjs resultados modelo/m.onnx && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && ffprobe -v error -show_entries stream=codec_name,width,height,channels,duration -of compact resultados/salida.mp4
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: resultados, path: "resultados/*.*", if-no-files-found: ignore }
