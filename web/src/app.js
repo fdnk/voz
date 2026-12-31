@@ -24,7 +24,7 @@ function limpiarAudio(x, vivo) {
       if (m.tipo === "modelo") progreso("Preparando la limpieza", m.p < 1 ? `Descarga única: ${Math.round(m.p * 100)} %` : "", m.p);
       else if (m.tipo === "preparando") { progreso("Limpiando tu voz", "Empezando", 0); avisarAuriculares(); }
       else if (m.tipo === "avance") {
-        progreso("Limpiando tu voz", reloj(m.seg / m.p * (1 - m.p)), m.p);
+        progreso("Limpiando tu voz", reloj(m.faltan ?? m.seg / m.p * (1 - m.p)), m.p);
         const w = x.length / N, a = Math.floor(m.en / w), z = Math.min(N, Math.ceil((m.en + (m.largo ?? m.trozo.length)) / w)), q = m.picos || picos(m.trozo, Math.max(1, z - a)); for (let i = a; i < z; i++) pVoz[i] = Math.max(pVoz[i], q[i - a] * escala); pintar();
       } else if (m.tipo === "hecho") { console.info("Limpieza:", m.info); si(m.audio); } else if (m.tipo === "error") { console.error(m.mensaje); apagarMotor(); no(new ErrorMedio(m.mensaje.startsWith("descarga") ? "descarga" : "motor")); }
     }; w.postMessage({ tipo: "limpiar", audio: x });

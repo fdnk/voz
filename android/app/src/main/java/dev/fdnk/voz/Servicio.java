@@ -41,11 +41,11 @@ public final class Servicio extends Service {
             b.setLength(a.length()); final int n = (int) (a.length() / 4);
             final FloatBuffer x = a.getChannel().map(FileChannel.MapMode.READ_ONLY, 0, a.length()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer(), y = b.getChannel().map(FileChannel.MapMode.READ_WRITE, 0, a.length()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
             decir("preparando"); final boolean fin; final int hilos; final long t1; final double w = n / (double) BARRAS;
-            try (Motor m = new Motor(this)) {
+            try (Motor m = new Motor(this, Limpiar.tramos(n))) {
                 hilos = m.hilos; t1 = SystemClock.elapsedRealtime();
-                fin = Limpiar.correr(x, y, n, m, (p, desde, hasta) -> {
+                fin = Limpiar.correr(x, y, n, m.hilos, m::nueva, (p, hecho, desde, hasta) -> {
                     if (yo != turno.get()) return; int i = (int) (desde / w), z = Math.min(BARRAS, (int) Math.ceil(hasta / w)); JSONArray q = new JSONArray(); for (float v : Limpiar.picos(y, desde, hasta, Math.max(1, z - i))) try { q.put((double) v); } catch (JSONException e) { throw new IllegalStateException(e); }
-                    decir("avance", "p", p, "seg", (SystemClock.elapsedRealtime() - t1) / 1000.0, "en", desde, "largo", hasta - desde, "picos", q); avisos.notify(1, aviso("Limpiando tu voz", (int) (p * 100), true));
+                    decir("avance", "p", p, "seg", (SystemClock.elapsedRealtime() - t1) / 1000.0, "faltan", (SystemClock.elapsedRealtime() - t1) / 1000.0 * (1 - hecho) / hecho, "en", desde, "largo", hasta - desde, "picos", q); avisos.notify(1, aviso("Limpiando tu voz", (int) (p * 100), true));
                 }, () -> yo != turno.get());
             }
             if (!fin || yo != turno.get()) return; long t2 = SystemClock.elapsedRealtime(); Log.i("Voz", "limpieza: audio " + n / 48000 + " s, carga " + (t1 - t0) + " ms, proceso " + (t2 - t1) + " ms, hilos " + hilos);

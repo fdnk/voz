@@ -41,7 +41,7 @@ final class Senal {
 
     private final FFT f2048 = new FFT(2048), f1920 = new FFT(1920);
     private final int[] melDesde = new int[MEL]; private final double[][] melPeso = new double[MEL][];
-    private double semilla = 1;
+    double semilla = 1;
 
     Senal() {
         double a = mel(20), d = (mel(SR / 2.0) - a) / (MEL + 1);
@@ -54,8 +54,11 @@ final class Senal {
     private static double mel(double f) { return 1127 * Math.log(1 + f / 700); }
 
     // La semilla es double, como en JavaScript, para que el ruido salga idéntico al de la versión web.
+    private static final int SALTO_SEMILLA = 0x6D2B79F5;
+    /** Semilla que queda después de sacar los rasgos de un audio de n muestras. Suma de a una para redondear igual que uniforme(). */
+    static double saltar(double semilla, int n) { for (int i = cuadros(n) * VENTANA * 2; i > 0; i--) semilla += SALTO_SEMILLA; return semilla; }
     private double uniforme() {
-        semilla += 0x6D2B79F5; int t = (int) (long) semilla; t = (t ^ t >>> 15) * (t | 1); t ^= t + (t ^ t >>> 7) * (t | 61);
+        semilla += SALTO_SEMILLA; int t = (int) (long) semilla; t = (t ^ t >>> 15) * (t | 1); t ^= t + (t ^ t >>> 7) * (t | 61);
         return ((t ^ t >>> 14) & 0xFFFFFFFFL) / 4294967296.0;
     }
     private double azar() { double a = Math.sqrt(-2 * Math.log(1 - uniforme())); return a * Math.cos(2 * Math.PI * uniforme()); }

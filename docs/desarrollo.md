@@ -31,7 +31,7 @@ El orden en sí no cambia el resultado (medido con `pruebas/orden.mjs`). Quitar 
 
 ## App de Android
 
-Muestra la misma interfaz de `web/`, incluida dentro de la app. La limpieza corre nativa: `Senal.java` y `Limpiar.java` son copia fiel de `web/src/motor/`. Si cambia uno, tiene que cambiar el otro; `Cotejo` lo verifica. `web/src/nativo.js` conecta ambas partes y `web/pruebas/android.html` imita al teléfono en la PC.
+Muestra la misma interfaz de `web/`, incluida dentro de la app. La limpieza corre nativa: `Senal.java` y `Limpiar.java` son copia fiel de `web/src/motor/`. Si cambia uno, tiene que cambiar el otro; `Cotejo` lo verifica. La diferencia es que Android limpia varios tramos a la vez, uno por núcleo, y la web de a uno. `web/src/nativo.js` conecta ambas partes y `web/pruebas/android.html` imita al teléfono en la PC.
 
 GitHub Actions la compila en cada cambio de `main`, recorre la app en un emulador con una voz sintética y compara el resultado con el de la web.
 
