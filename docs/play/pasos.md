@@ -47,7 +47,7 @@ Después, en GitHub > Actions > Android > Run workflow. El AAB firmado queda com
 
 ## 5. Publicar las páginas de privacidad
 
-Play las revisa, así que tienen que estar en línea antes de mandar la app. Ver «Publicar la web» en [desarrollo.md](../desarrollo.md#publicar-la-web).
+Play las revisa, así que tienen que estar en línea antes de mandar la app. Antes, completar `[NOMBRE]` y `[CORREO]` en `web/public/privacidad/index.html` y `web/public/privacy/index.html`, y actualizar la fecha. El nombre tiene que coincidir con el de la cuenta de Play. Ver «Publicar la web» en [desarrollo.md](../desarrollo.md#publicar-la-web).
 
 ## 6. Completar Play Console
 
